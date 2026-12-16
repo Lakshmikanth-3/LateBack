@@ -1,6 +1,7 @@
 // Sets up and runs the two demo nodes. Usage: npm run fiber -- init | start | status | channel | rebalance <CKB>
 import { ccc } from '@ckb-ccc/core';
 import { execFileSync, spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -60,14 +61,18 @@ async function init() {
 
 function start() {
   if (!process.env.FIBER_SECRET_KEY_PASSWORD) throw new Error('FIBER_SECRET_KEY_PASSWORD is missing from .env');
-  const children = names.map((name) => {
+  const children: ChildProcess[] = names.map((name) => {
     const child = spawn(exe, ['-c', join(nodes[name].dir, 'config.yml'), '-d', nodes[name].dir], { env: { ...process.env, RUST_LOG: process.env.RUST_LOG ?? 'info' } });
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (data: Buffer) => writeFileSync(join(nodes[name].dir, 'node.log'), data, { flag: 'a' }));
-    child.on('exit', (code) => console.log(`${name} node stopped (${code}). See ${join(nodes[name].dir, 'node.log')}`));
+    child.on('exit', (code) => {
+      console.log(`${name} node stopped (${code}). See ${join(nodes[name].dir, 'node.log')}`);
+      process.exitCode = 1;
+      children.forEach((each) => each.kill()); // orders need both nodes, so stop together and let the host restart us
+    });
     console.log(`${name} node started, RPC ${nodes[name].rpc}`);
     return child;
   });
-  process.on('SIGINT', () => children.forEach((child) => child.kill()));
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => children.forEach((child) => child.kill()));
 }
 
 type Channel = { channel_id: string; state: { state_name: string }; local_balance: string; remote_balance: string; offered_tlc_balance: string };

@@ -1,9 +1,10 @@
-// Runs the web app and the worker together, for hosts that give you one process. If either stops, both stop, so the host restarts them.
-import { spawn, spawnSync } from 'node:child_process';
+// Runs the Fiber nodes, the web app and the worker together, for hosts that give you one process. If one stops, all stop, so the host restarts them.
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
-if (!process.env.LATEBACK_SECRET) spawnSync(process.execPath, ['scripts/setup-env.ts'], { stdio: 'inherit' });
+if (!process.env.LATEBACK_SECRET && !existsSync('.env')) throw new Error('Set the values from .env first. See "Hosting" in README.md.');
 
-const children = [['node_modules/next/dist/bin/next', 'start'], ['--disable-warning=ExperimentalWarning', 'worker/main.ts']]
+const children = [['scripts/fiber.ts', 'start'], ['node_modules/next/dist/bin/next', 'start'], ['--disable-warning=ExperimentalWarning', 'worker/main.ts']]
   .map((args) => spawn(process.execPath, args, { stdio: 'inherit' }));
 
 let stopping = false;
