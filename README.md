@@ -1,0 +1,80 @@
+# LateBack
+
+On time, or your money comes back every minute.
+
+A checkout for restaurants that deliver their own food. The payment is held on Fiber as 21 separate hold invoices: one main payment and 20 late pieces. Each full minute late cancels one piece, so it returns to the customer. On arrival, the rest is settled to the restaurant.
+
+## Run it
+
+Needs Node 22.18 or newer.
+
+```
+npm install
+npm run setup      # creates .env with fresh secrets
+npm run build
+npm start          # terminal 1: http://localhost:3000
+npm run worker     # terminal 2: the clock; nothing moves without it
+```
+
+Tests: `npm test`. With the app and worker running, `npm run e2e` runs one on-time and one late order through the real API.
+
+This starts with **simulated** payments, and every screen says so.
+
+## Use real Fiber testnet payments
+
+```
+npm run fiber -- init      # downloads fnn v0.10.1, creates two wallets, prints their addresses
+npm run fiber -- start     # terminal 3: runs both nodes
+npm run fiber -- status    # balances, nodes and channel
+npm run fiber -- channel   # opens a 500 CKB channel once the wallets are funded
+```
+
+1. Fund both addresses at https://faucet.nervos.org: at least 600 CKB for the customer and 200 CKB for the restaurant.
+2. Run `channel`. It opens the channel and proves it with a 0.01 CKB payment.
+3. Set `FIBER_MODE=testnet` in `.env`, then restart the web app and the worker.
+4. Run `npm run e2e`. On testnet it also checks that the restaurant's channel balance rose by exactly the amount paid.
+
+Orders move money one way. When the customer node runs low, send some back: `npm run fiber -- rebalance 200`.
+
+## What is real
+
+| Part | Status |
+|---|---|
+| Order rules, worker recovery, codes, receipts | Built. T1 to T9 pass against simulated payments |
+| Fiber connection | Built for fnn v0.10.1. Two real nodes with a direct 500 CKB testnet channel |
+| Holding, returning and paying real testnet CKB | Real. On 16 December 2026 (UTC), `npm run e2e` passed on testnet with one on-time order (10 CKB paid) and one order 5 minutes late (0.5 CKB returned, 9.5 CKB paid). The restaurant's channel balance rose by exactly the amount paid both times. An order that never arrived also returned all 50 CKB at the cutoff. Disputes and worker restarts are tested only with simulated payments |
+| Customer wallet | A demo node run by the team |
+| Restaurant and food | Sample data |
+| Time | Real minutes, or fast demo mode (1 minute = 3 seconds), which is labelled on screen |
+
+## How it works
+
+- `lib/rules.ts`: the time rules as pure functions.
+- `lib/orders.ts`: each action works out what is due from saved times and records "pay" or "return" for each part in one transaction. A database trigger stops that decision ever changing.
+- `lib/reconcile.ts`: the worker carries out the decisions. It reads the invoice before every action, so a restart or a lost reply never repeats one.
+- `lib/fiber/`: the real and simulated Fiber connections, behind one interface.
+
+## Fiber limits checked (v0.10.1)
+
+| Question | Answer |
+|---|---|
+| Longest hold | A hold ends at the earlier of the invoice `expiry` and the payment's own expiry (160 minutes to 14 days). We set `expiry` to promised time + 60 min cutoff + 5 min answer time + 2 h margin, and 24 h for the payment |
+| Payments held at once | 125 per channel, so at most 5 open orders of 21 parts |
+| Smallest payment | No minimum by default |
+| Channel reserve | 99 CKB locked on each side, plus 1 CKB for closing fees |
+
+## Trust and limits
+
+- LateBack's server holds the secrets. A dishonest server could release a payment early. If it stays offline past the hold expiry, the money returns to the customer and the restaurant loses the sale.
+- Phone location can be faked, and an unanswered "I've arrived" favours the rider.
+- Anyone who can open the site can create orders that spend the demo node's test CKB. Keep `MAX_PRICE_CKB` low when hosting.
+
+## Differences from the PRD
+
+- SQLite instead of PostgreSQL. The web app and worker must therefore run on the same machine.
+- The promised time is set in minutes and counted from when every part is held, which is rule 1 in section 8.
+- A rider can claim arrival without a code at most 3 times per order.
+
+## Hosting
+
+Use one always-on machine for the web app, the worker and both nodes. Expose only port 3000, behind HTTPS; phones block the camera without it. Never expose ports 8227 or 8237. Back up `.env` and `fiber/`.
