@@ -1,8 +1,10 @@
 # LateBack
 
-On time, or your money comes back every minute.
+On time, or your money comes back by itself.
 
-A checkout for restaurants that deliver their own food. The payment is held on Fiber as 21 separate hold invoices: one main payment and 20 late pieces. Each full minute late cancels one piece, so it returns to the customer. On arrival, the rest is settled to the restaurant.
+Every business promises a time, but customers usually pay the same when that promise is broken. LateBack makes the payment follow the promise. It works for any job with a promised time: a visit, a repair, a parcel, a finished piece of work.
+
+The payment is held on Fiber as 21 separate hold invoices: one main payment and 20 late pieces. Each full minute late cancels one piece, so it returns to the customer. For promises made in hours, it is one piece per hour. When the job is done, the rest is settled to the seller.
 
 ## Run it
 
@@ -16,7 +18,7 @@ npm start          # terminal 1: http://localhost:3000
 npm run worker     # terminal 2: the clock; nothing moves without it
 ```
 
-Tests: `npm test`. With the app and worker running, `npm run e2e` runs one on-time and one late order through the real API.
+Tests: `npm test`. With the app and worker running, `npm run e2e` runs an on-time order, a late order and a 7-day promise through the real API.
 
 This starts with **simulated** payments, and every screen says so.
 
@@ -29,10 +31,10 @@ npm run fiber -- status    # balances, nodes and channel
 npm run fiber -- channel   # opens a 500 CKB channel once the wallets are funded
 ```
 
-1. Fund both addresses at https://faucet.nervos.org: at least 600 CKB for the customer and 200 CKB for the restaurant.
+1. Fund both addresses at https://faucet.nervos.org: at least 600 CKB for the customer and 200 CKB for the seller.
 2. Run `channel`. It opens the channel and proves it with a 0.01 CKB payment.
 3. Set `FIBER_MODE=testnet` in `.env`, then restart the web app and the worker.
-4. Run `npm run e2e`. On testnet it also checks that the restaurant's channel balance rose by exactly the amount paid.
+4. Run `npm run e2e`. On testnet it also checks that the seller's channel balance rose by exactly the amount paid.
 
 Orders move money one way. When the customer node runs low, send some back: `npm run fiber -- rebalance 200`.
 
@@ -42,11 +44,11 @@ Orders move money one way. When the customer node runs low, send some back: `npm
 |---|---|
 | Order rules, worker recovery, codes, receipts | Built. T1 to T9 pass against simulated payments |
 | Fiber connection | Built for fnn v0.10.1. Two real nodes with a direct 500 CKB testnet channel |
-| Holding, returning and paying real testnet CKB | Real. On 16 December 2026 (UTC), `npm run e2e` passed on testnet with one on-time order (10 CKB paid) and one order 5 minutes late (0.5 CKB returned, 9.5 CKB paid). The restaurant's channel balance rose by exactly the amount paid both times. An order that never arrived also returned all 50 CKB at the cutoff. An order the customer disputed with "Not here" also passed (6 minutes late, 0.6 CKB returned, 9.4 CKB paid). Worker restarts are tested only with simulated payments |
+| Holding, returning and paying real testnet CKB | Real. On 16 December 2026 (UTC), `npm run e2e` passed on testnet with one on-time order (10 CKB paid) and one order 5 minutes late (0.5 CKB returned, 9.5 CKB paid). The seller's channel balance rose by exactly the amount paid both times. An order that never arrived also returned all 50 CKB at the cutoff. An order the customer disputed (the button now says "Not yet") also passed (6 minutes late, 0.6 CKB returned, 9.4 CKB paid). A promise 168 hours ahead was also held and then confirmed early. No testnet order has run for hours in real time. Worker restarts are tested only with simulated payments |
 | Code scan | Works in Chrome with a fake camera feed showing the code. Not yet tried on a real phone |
 | Customer wallet | A demo node run by the team |
-| Restaurant and food | Sample data |
-| Time | Real minutes, or fast demo mode (1 minute = 3 seconds), which is labelled on screen |
+| Businesses and jobs | Sample data. The seller types its own business name, and nobody checks it |
+| Time | Promises up to 180 minutes or 168 hours ahead. Fast demo mode (1 minute or hour = 3 seconds) is labelled on screen |
 
 ## How it works
 
@@ -59,22 +61,23 @@ Orders move money one way. When the customer node runs low, send some back: `npm
 
 | Question | Answer |
 |---|---|
-| Longest hold | A hold ends at the earlier of the invoice `expiry` and the payment's own expiry (160 minutes to 14 days). We set `expiry` to promised time + 60 min cutoff + 5 min answer time + 2 h margin, and 24 h for the payment |
-| Payments held at once | 125 per channel, so at most 5 open orders of 21 parts |
+| Longest hold | A hold ends at the earlier of the invoice `expiry` and the payment's own expiry (160 minutes to 14 days). We set `expiry` to promised time + 60 units cutoff + 5 units answer time + 2 h margin, where a unit is a minute or an hour. The payment lasts 12 h longer than that, and at least 24 h. This is why promises stop at 168 hours |
+| Payments held at once | 125 per channel, so at most 5 open orders of 21 parts. A long promise keeps its place until it ends |
 | Smallest payment | No minimum by default |
 | Channel reserve | 99 CKB locked on each side, plus 1 CKB for closing fees |
 
 ## Trust and limits
 
-- LateBack's server holds the secrets. A dishonest server could release a payment early. If it stays offline past the hold expiry, the money returns to the customer and the restaurant loses the sale.
-- Phone location can be faked, and an unanswered "I've arrived" favours the rider.
+- LateBack's server holds the secrets. A dishonest server could release a payment early. If it stays offline past the hold expiry, the money returns to the customer and the seller loses the sale.
+- LateBack checks time, not quality. The customer's code only says the job is done.
+- Phone location can be faked, and an unanswered "It's done" favours the seller.
 - Anyone who can open the site can create orders that spend the demo node's test CKB. Keep `MAX_PRICE_CKB` low when hosting.
 
 ## Design choices
 
 - SQLite, not a database server. The web app and worker must therefore run on the same machine.
-- The promised time is set in minutes and counted from when every part is held.
-- A rider can claim arrival without a code at most 3 times per order.
+- The promised time is set in minutes or hours and counted from when every part is held.
+- The seller's staff can say "It's done" without a code at most 3 times per order.
 
 ## Hosting
 
