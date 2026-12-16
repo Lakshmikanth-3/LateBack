@@ -128,9 +128,12 @@ const change = (db: Db, id: string, at: number, action: (order: Order, now: numb
 export function startPayment(db: Db, id: string, at = Date.now()) {
   change(db, id, at, (order, now) => {
     if (order.state !== 'Created') return; // a repeated tap changes nothing
-    const { open } = db.prepare(`SELECT COUNT(*) AS open FROM orders WHERE state IN ('Holding','Active','Late','ArrivalClaimed')
-      OR EXISTS (SELECT 1 FROM parts WHERE order_id = orders.id AND intent IS NOT NULL AND parts.state IN ('open','held'))`).get() as { open: number };
+    const { open, long } = db.prepare(`SELECT COUNT(*) AS open, COUNT(*) FILTER (WHERE minute_ms >= 60000) AS long FROM orders WHERE state IN ('Holding','Active','Late','ArrivalClaimed')
+      OR EXISTS (SELECT 1 FROM parts WHERE order_id = orders.id AND intent IS NOT NULL AND parts.state IN ('open','held'))`).get() as { open: number; long: number };
     if (open >= config.maxOpenOrders) throw new ApiError(503, 'Too many orders are open right now, so nothing was charged. Try again in a few minutes.');
+    if (order.minute_ms >= 60_000 && long >= config.maxLongOrders) {
+      throw new ApiError(503, 'The test wallet is already holding money for other real-time orders, so nothing was charged. Create this order again with "Fast demo" on.');
+    }
     const longest = (order.promise_minutes + CUTOFF_MINUTES + ANSWER_MINUTES) * order.minute_ms;
     db.prepare(`UPDATE orders SET state = 'Holding', hold_deadline = ?, hold_expires_at = ? WHERE id = ?`)
       .run(now + HOLD_TIMEOUT_MS, now + HOLD_TIMEOUT_MS + longest + EXPIRY_MARGIN_MS, id);

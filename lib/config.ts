@@ -22,4 +22,6 @@ export const config = {
   maxPriceCkb: int('MAX_PRICE_CKB', 100),
   // Fiber allows 125 payments in flight per channel; 5 orders x 21 parts = 105.
   maxOpenOrders: int('MAX_OPEN_ORDERS', 5),
+  // Real-time orders can hold money for days, so a public demo keeps room for fast ones.
+  maxLongOrders: int('MAX_LONG_ORDERS', 2),
 };

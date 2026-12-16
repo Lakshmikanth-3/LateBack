@@ -278,6 +278,15 @@ test('a database from the first release is upgraded, and its orders still read c
   assert.deepEqual([order.unit, order.seller, order.end_reason, order.arrival_method], ['minute', 'Sample Kitchen', 'seller', 'staff']);
 });
 
+test('only 2 real-time orders can hold money at once, and fast ones still fit', () => {
+  const db = openDb(':memory:');
+  const make = (fast: boolean) => orders.createOrder(db, { seller: 'S', unit: 'hour', item: 'Suit', total: 50 * CKB, guarantee: 10 * CKB, promiseMinutes: 72, fast }).id;
+  orders.startPayment(db, make(false));
+  orders.startPayment(db, make(false));
+  assert.throws(() => orders.startPayment(db, make(false)), /Fast demo/);
+  orders.startPayment(db, make(true));
+});
+
 test('money is exact', () => {
   assert.equal(parseCkb('0.1'), 10_000_000);
   assert.equal(parseCkb('1.123456789'), null);

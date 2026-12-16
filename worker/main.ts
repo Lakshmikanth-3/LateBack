@@ -25,7 +25,7 @@ while (running) {
       .catch((error: Error) => console.error(`order ${id}: ${error.message}; will retry`))
       .finally(() => busy.delete(id));
   }
-  if (Date.now() >= nextRefillCheck && !pendingOrders(db).length) {
+  if (Date.now() >= nextRefillCheck) {
     nextRefillCheck = Date.now() + 30_000;
     await refillCustomer(config.customerRpc, config.sellerRpc).catch((error: Error) => console.error(`refill: ${error.message}; will retry`));
   }
