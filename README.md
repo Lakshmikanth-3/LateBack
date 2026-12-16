@@ -43,7 +43,7 @@ Orders move money one way. When the demo customer has less than 110 CKB and no o
 |---|---|
 | Order rules, worker recovery, codes, receipts | Built. T1 to T9 pass against the pretend node in `tests/` |
 | Fiber connection | Built for fnn v0.10.1. Two real nodes with a direct 500 CKB testnet channel |
-| Holding, returning and paying real testnet CKB | Real. On 16 December 2026 (UTC), `npm run e2e` passed on testnet with one on-time order (10 CKB paid) and one order 5 minutes late (0.5 CKB returned, 9.5 CKB paid). The seller's channel balance rose by exactly the amount paid both times. An order that never arrived also returned all 50 CKB at the cutoff. An order the customer disputed (the button now says "Not yet") also passed (6 minutes late, 0.6 CKB returned, 9.4 CKB paid). A promise 168 hours ahead was also held and then confirmed early. No testnet order has run for hours in real time. Worker restarts are tested only with the pretend node |
+| Holding, returning and paying real testnet CKB | Real. On 16 December 2026 (UTC), `npm run e2e` passed on testnet with one on-time order (10 CKB paid) and one order 5 minutes late (0.5 CKB returned, 9.5 CKB paid). The seller's channel balance rose by exactly the amount paid both times. An order that never arrived also returned all 50 CKB at the cutoff. An order the customer disputed (the button now says "Not yet") also passed (6 minutes late, 0.6 CKB returned, 9.4 CKB paid). A promise 168 hours ahead was also held and then confirmed early. No testnet order has run for hours in real time. On 17 December 2026 the whole server was restarted during a late order: it caught up and returned exactly 2 of 10 CKB for 20 late minutes |
 | Code scan | Works in Chrome with a fake camera feed showing the code. Not yet tried on a real phone |
 | Customer wallet | A demo node run by the team |
 | Businesses and jobs | Sample data. The seller types its own business name, and nobody checks it |
@@ -79,6 +79,8 @@ Orders move money one way. When the demo customer has less than 110 CKB and no o
 - The seller's staff can say "It's done" without a code at most 3 times per order.
 
 ## Hosting
+
+Live at https://lateback-pay.centralindia.cloudapp.azure.com, on one small Linux server. Three systemd services run the nodes, the web app and the worker, and Caddy provides HTTPS.
 
 The app needs one always-on machine with a lasting disk, because the Fiber nodes must stay online and keep their channel. `npm run host` runs the nodes, the web app and the worker together, and the `Dockerfile` does the same in one container (the container has not been tried yet).
 

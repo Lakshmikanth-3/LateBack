@@ -14,7 +14,7 @@ TODO: team name, members and roles
 
 ## Links
 
-- Hosted product: TODO: paste the working link on submission day (real Fiber testnet payments, served from the team's own computer)
+- Hosted product: https://lateback-pay.centralindia.cloudapp.azure.com (real Fiber testnet payments)
 - Video: TODO: upload data/video/lateback-demo.mp4 (1 min 46 s) and paste the link
 - Code access for judges: TODO (if the repository is private, invite the judges)
 
@@ -83,7 +83,7 @@ Each order is 21 separate **hold invoices**: 1 main payment and 20 late pieces.
 |---|---|
 | Holding, returning and paying test CKB | Real, on Fiber testnet |
 | On-time order, late order, disputed claim, full return | Real, run on testnet on 16 December 2026 (UTC) |
-| Worker restart during an order | Automated test with a pretend Fiber node only |
+| Worker restart during an order | Real, on testnet: the whole server was restarted during a late order on 17 December 2026 and the money was still split exactly |
 | Customer wallet | A demo node run by the team |
 | Businesses and jobs | Sample data |
 | Time | Real minutes or hours, or a fast demo mode labelled on screen |
