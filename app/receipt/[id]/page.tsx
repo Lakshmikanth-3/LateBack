@@ -36,9 +36,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       {order.endReason !== 'payment_failed' && <Stubs order={order} />}
       <details>
         <summary>Payment proof</summary>
-        <p>{order.simulated
-          ? 'These payments were simulated. The hashes below do not exist on any network.'
-          : 'Each part was its own hold invoice on Fiber testnet. Status is what the two nodes reported.'}</p>
+        <p>Each part was its own hold invoice on Fiber testnet. Status is what the two nodes reported.</p>
         <ul className="proof">
           {order.parts.map((part) => (
             <li key={part.hash}>

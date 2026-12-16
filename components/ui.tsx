@@ -31,9 +31,7 @@ export function Shell({ order, offline, title, children }: { order?: OrderView |
       {offline && <p className="notice" role="status">Connection lost. Trying again. Your order is still running.</p>}
       <main>{children}</main>
       {order && (
-        <footer>{order.simulated
-          ? 'Simulated payments. No money is moving.'
-          : 'Test money on a test network. It has no real value.'}</footer>
+        <footer>Real payments on Fiber testnet, with test money that has no real value.</footer>
       )}
     </div>
   );

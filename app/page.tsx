@@ -43,7 +43,7 @@ const questions = [
   ['Does it judge the quality of the work?', 'No. It only checks one thing: was it done by the promised time? You confirm that with your code.'],
   ['Who decides when the money moves?', 'LateBack’s server does, using its own clock. That means you are trusting it to be honest and online. Reducing that trust is on our roadmap.'],
   ['What holds the money?', 'Fiber, a payment network that can lock a payment and then release or cancel it. A late piece never reaches the seller, so there is nothing to refund.'],
-  ['Is this real money?', 'No. This is a test version. It uses test money with no real value, and a demo wallet pays for the customer.'],
+  ['Is this real money?', 'The payments are real, on Fiber’s test network. The money is test money with no value, and a demo wallet pays for the customer.'],
 ];
 
 const sections = [['how', 'How it works'], ['try', 'Try it'], ['questions', 'Questions']] as const;
