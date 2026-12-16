@@ -3,8 +3,6 @@ import { existsSync } from 'node:fs';
 // Next.js loads .env itself; the worker, scripts and tests rely on this.
 if (!process.env.LATEBACK_SECRET && existsSync('.env')) process.loadEnvFile('.env');
 
-export type FiberMode = 'testnet' | 'simulated';
-
 const int = (name: string, fallback: number) => {
   const value = Number(process.env[name] ?? fallback);
   if (!Number.isSafeInteger(value) || value <= 0) throw new Error(`${name} must be a positive whole number`);
@@ -18,7 +16,6 @@ export const config = {
     return Buffer.from(secret, 'hex');
   },
   dbPath: process.env.LATEBACK_DB ?? 'data/lateback.db',
-  fiberMode: (process.env.FIBER_MODE === 'testnet' ? 'testnet' : 'simulated') as FiberMode,
   customerRpc: process.env.FIBER_CUSTOMER_RPC ?? 'http://127.0.0.1:8227',
   sellerRpc: process.env.FIBER_SELLER_RPC ?? 'http://127.0.0.1:8237',
   fastMinuteMs: int('FAST_MINUTE_MS', 3000),

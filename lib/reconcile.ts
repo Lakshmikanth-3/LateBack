@@ -11,10 +11,10 @@ const ALERT_MARGIN_MS = 30 * 60_000;
 export type Context = { db: Db; fiber: Fiber; worker: string; now: () => number };
 
 /** Orders with a running clock, or with decisions still to carry out on Fiber. */
-export function pendingOrders(db: Db, mode: string): string[] {
-  return (db.prepare(`SELECT id FROM orders WHERE fiber_mode = ? AND (state IN ('Holding','Active','Late','ArrivalClaimed')
+export function pendingOrders(db: Db): string[] {
+  return (db.prepare(`SELECT id FROM orders WHERE fiber_mode = 'testnet' AND (state IN ('Holding','Active','Late','ArrivalClaimed')
     OR EXISTS (SELECT 1 FROM parts WHERE order_id = orders.id AND intent IS NOT NULL AND parts.state IN ('open','held')))`)
-    .all(mode) as { id: string }[]).map((row) => row.id);
+    .all() as { id: string }[]).map((row) => row.id);
 }
 
 /** Only one worker may act on an order. A crashed worker's lease runs out by itself. */

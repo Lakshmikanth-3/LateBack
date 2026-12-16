@@ -1,21 +1,23 @@
 import { createHash } from 'node:crypto';
-import type { Db } from '../db.ts';
-import { FiberRejected } from './types.ts';
-import type { Fiber, InvoiceStatus, NewHold, PaymentStatus } from './types.ts';
+import type { Db } from '../lib/db.ts';
+import { FiberRejected } from '../lib/fiber/types.ts';
+import type { Fiber, InvoiceStatus, NewHold, PaymentStatus } from '../lib/fiber/types.ts';
 
 type Row = { amount: number; status: InvoiceStatus; expires_at: number; payment: PaymentStatus | null };
 
-/** Stand-in for two Fiber nodes with the same accept and refuse rules. Kept in SQLite so it survives restarts. */
-export class SimulatedFiber implements Fiber {
+/** For tests only: two pretend Fiber nodes with the real accept and refuse rules, so tests can control time and failures. */
+export class FakeFiber implements Fiber {
   readonly db: Db;
   readonly now: () => number;
   constructor(db: Db, now: () => number = Date.now) {
     this.db = db;
     this.now = now;
+    db.exec(`CREATE TABLE IF NOT EXISTS fake_invoices (payment_hash TEXT PRIMARY KEY, amount INTEGER NOT NULL,
+      status TEXT NOT NULL, expires_at INTEGER NOT NULL, payment TEXT) STRICT`);
   }
 
   private row(hash: string): Row | undefined {
-    const row = this.db.prepare('SELECT * FROM simulated_invoices WHERE payment_hash = ?').get(hash) as Row | undefined;
+    const row = this.db.prepare('SELECT * FROM fake_invoices WHERE payment_hash = ?').get(hash) as Row | undefined;
     if (row && this.now() >= row.expires_at && (row.status === 'Open' || row.status === 'Received')) {
       const payment = row.payment && 'failed'; // an expired hold goes back to the customer
       this.set(hash, 'Expired', payment);
@@ -29,12 +31,12 @@ export class SimulatedFiber implements Fiber {
     return row;
   }
   private set(hash: string, status: InvoiceStatus, payment: PaymentStatus | null) {
-    this.db.prepare('UPDATE simulated_invoices SET status = ?, payment = ? WHERE payment_hash = ?').run(status, payment, hash);
+    this.db.prepare('UPDATE fake_invoices SET status = ?, payment = ? WHERE payment_hash = ?').run(status, payment, hash);
   }
 
   async createHold({ hash, amount, expirySeconds }: NewHold) {
     if (this.row(hash)) throw new FiberRejected('invoice already exists');
-    this.db.prepare(`INSERT INTO simulated_invoices VALUES (?, ?, 'Open', ?, NULL)`).run(hash, amount, this.now() + expirySeconds * 1000);
+    this.db.prepare(`INSERT INTO fake_invoices VALUES (?, ?, 'Open', ?, NULL)`).run(hash, amount, this.now() + expirySeconds * 1000);
   }
   async invoice(hash: string) { return this.row(hash)?.status ?? null; }
   async payment(hash: string) { return this.row(hash)?.payment ?? null; }

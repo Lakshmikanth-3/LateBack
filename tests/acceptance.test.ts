@@ -7,7 +7,7 @@ import { test } from 'node:test';
 
 process.env.LATEBACK_SECRET = 'ab'.repeat(32);
 const { openDb, getOrder, getParts } = await import('../lib/db.ts');
-const { SimulatedFiber } = await import('../lib/fiber/simulated.ts');
+const { FakeFiber } = await import('./fake-fiber.ts');
 const { FiberRejected } = await import('../lib/fiber/types.ts');
 const { pendingOrders, reconcile } = await import('../lib/reconcile.ts');
 const orders = await import('../lib/orders.ts');
@@ -17,14 +17,14 @@ const { parseCkb, formatCkb, splitGuarantee } = await import('../lib/money.ts');
 const MIN = 60_000;
 const CKB = 100_000_000;
 
-function setup(sabotage: (fiber: InstanceType<typeof SimulatedFiber>) => void = () => {}) {
+function setup(sabotage: (fiber: InstanceType<typeof FakeFiber>) => void = () => {}) {
   const db = openDb(':memory:');
   const clock = { now: 1_800_000_000_000 };
-  const fiber = new SimulatedFiber(db, () => clock.now);
+  const fiber = new FakeFiber(db, () => clock.now);
   sabotage(fiber);
   const { id } = orders.createOrder(db, { seller: 'Test Repairs', unit: 'minute', item: 'Boiler repair', total: 500 * CKB / 10, guarantee: 100 * CKB / 10, promiseMinutes: 30, fast: false }, clock.now);
   const context = (worker = 'w1') => ({ db, fiber, worker, now: () => clock.now });
-  const tick = async (worker?: string) => { for (const each of pendingOrders(db, 'simulated')) await reconcile(context(worker), each); };
+  const tick = async (worker?: string) => { for (const each of pendingOrders(db)) await reconcile(context(worker), each); };
   const start = async () => {
     orders.startPayment(db, id, clock.now);
     await tick();
@@ -44,7 +44,7 @@ function setup(sabotage: (fiber: InstanceType<typeof SimulatedFiber>) => void = 
       assert.equal(await fiber.invoice(part.payment_hash), part.state === 'paid' ? 'Paid' : 'Cancelled');
       assert.equal(await fiber.payment(part.payment_hash), part.state === 'paid' ? 'succeeded' : 'failed');
     }
-    assert.deepEqual(pendingOrders(db, 'simulated'), []);
+    assert.deepEqual(pendingOrders(db), []);
   };
   return { db, clock, fiber, id, tick, start, totals, settled, code: arrivalCode(id) };
 }

@@ -41,7 +41,7 @@ export function createOrder(db: Db, input: NewOrder, now = Date.now()) {
   transaction(db, () => {
     db.prepare(`INSERT INTO orders (id, seller, unit, item, total, guarantee, promise_minutes, minute_ms, fiber_mode, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(id, seller, input.unit, item, input.total, input.guarantee, input.promiseMinutes, input.fast ? config.fastMinuteMs : UNIT_MS[input.unit], config.fiberMode, now);
+      .run(id, seller, input.unit, item, input.total, input.guarantee, input.promiseMinutes, input.fast ? config.fastMinuteMs : UNIT_MS[input.unit], 'testnet', now);
     const amounts = [input.total - input.guarantee, ...splitGuarantee(input.guarantee, PIECES)];
     const insert = db.prepare('INSERT INTO parts (order_id, type, position, amount, payment_hash, encrypted_preimage) VALUES (?, ?, ?, ?, ?, ?)');
     amounts.forEach((amount, position) => {
@@ -128,7 +128,6 @@ const change = (db: Db, id: string, at: number, action: (order: Order, now: numb
 export function startPayment(db: Db, id: string, at = Date.now()) {
   change(db, id, at, (order, now) => {
     if (order.state !== 'Created') return; // a repeated tap changes nothing
-    if (order.fiber_mode !== config.fiberMode) throw new ApiError(409, 'This order was made in a different payment mode. Create a new one.');
     const { open } = db.prepare(`SELECT COUNT(*) AS open FROM orders WHERE state IN ('Holding','Active','Late','ArrivalClaimed')
       OR EXISTS (SELECT 1 FROM parts WHERE order_id = orders.id AND intent IS NOT NULL AND parts.state IN ('open','held'))`).get() as { open: number };
     if (open >= config.maxOpenOrders) throw new ApiError(503, 'Too many orders are open right now, so nothing was charged. Try again in a few minutes.');
@@ -222,7 +221,7 @@ export function viewOrder(db: Db, id: string, role: Role, now = Date.now()) {
   return {
     id, role, now, item: order.item, seller: order.seller, unit: order.unit, state: order.state, endReason: order.end_reason,
     total: order.total, guarantee: order.guarantee, promiseMinutes: order.promise_minutes, minuteMs: order.minute_ms,
-    simulated: order.fiber_mode === 'simulated', fast: order.minute_ms !== UNIT_MS[order.unit],
+    fast: order.minute_ms !== UNIT_MS[order.unit],
     promisedAt: order.promised_at, cutoffAt: order.cutoff_at, arrivalAt: order.arrival_at, arrivalMethod: order.arrival_method,
     answerBy: claimed ? order.answer_by : null,
     claimLocation: role === 'customer' && order.claim_location ? (JSON.parse(order.claim_location) as { lat: number; lon: number }) : null,
@@ -252,9 +251,9 @@ export function receipt(db: Db, id: string, role: Role, now = Date.now()) {
 }
 export type Receipt = ReturnType<typeof receipt>;
 
-/** This seller's finished orders in the current payment mode. Cancelling after the promised time counts as missed. */
+/** This seller's finished orders. Cancelling after the promised time counts as missed. */
 export function onTimeScore(db: Db, seller: string) {
   return { ...db.prepare(`SELECT COUNT(*) AS orders, COALESCE(SUM(state = 'Delivered' AND arrival_at < promised_at + minute_ms), 0) AS onTime
-    FROM orders WHERE fiber_mode = ? AND seller = ? AND (state = 'Delivered' OR (state = 'Cancelled' AND clock_at > promised_at))`)
-    .get(config.fiberMode, seller) } as { orders: number; onTime: number };
+    FROM orders WHERE fiber_mode = 'testnet' AND seller = ? AND (state = 'Delivered' OR (state = 'Cancelled' AND clock_at > promised_at))`)
+    .get(seller) } as { orders: number; onTime: number };
 }

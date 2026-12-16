@@ -1,4 +1,4 @@
-// Runs an on-time order, a late order and a 7-day promise through the running app. On testnet, also checks real channel balances.
+// Runs an on-time order, a late order and a 7-day promise through the running app. Checks the real channel balances too.
 import { setTimeout as sleep } from 'node:timers/promises';
 import { config } from '../lib/config.ts';
 import { rpc } from '../lib/fiber/rpc.ts';
@@ -7,7 +7,6 @@ import type { OrderView } from '../lib/orders.ts';
 import type { Unit } from '../lib/rules.ts';
 
 const base = process.env.LATEBACK_URL ?? 'http://localhost:3000';
-const testnet = config.fiberMode === 'testnet';
 const check = (ok: boolean, what: string) => { if (!ok) throw new Error(`FAILED: ${what}`); console.log(`  ok: ${what}`); };
 
 async function call<T>(path: string, link: string, body?: object): Promise<T> {
@@ -33,7 +32,7 @@ async function sellerBalance(): Promise<bigint> {
 
 async function order(name: string, promiseMinutes: number, arriveWhen: (view: OrderView) => boolean, time: { unit: Unit; fast: boolean } = { unit: 'minute', fast: true }) {
   console.log(name);
-  const before = testnet ? await sellerBalance() : 0n;
+  const before = await sellerBalance();
   const { id, links } = await call<{ id: string; links: Record<'customer' | 'staff' | 'seller', string> }>('/api/orders', '#',
     { seller: 'Sample Repairs', item: `Test: ${name}`, total: 10 * SHANNONS, guarantee: 2 * SHANNONS, promiseMinutes, ...time });
   const until = async (done: (view: OrderView) => boolean) => {
@@ -49,10 +48,9 @@ async function order(name: string, promiseMinutes: number, arriveWhen: (view: Or
   const { code } = await until((view) => view.state !== 'Created' && view.state !== 'Holding' && arriveWhen(view));
   await call(`/api/orders/${id}/confirm`, links.staff, { code });
   const end = await until((view) => view.finished);
-  check(end.simulated === !testnet, testnet ? 'used real testnet payments' : 'used simulated payments');
   check(end.returned + end.paid === end.total, `${formatCkb(end.returned)} returned + ${formatCkb(end.paid)} paid = ${formatCkb(end.total)}`);
   check(end.returned === Math.min(20, end.lateMinutes) * SHANNONS / 10, `${end.lateMinutes} late ${end.unit}s returned the right amount`);
-  if (testnet) check((await sellerBalance()) - before === BigInt(end.paid), 'seller channel balance rose by exactly the amount paid');
+  check((await sellerBalance()) - before === BigInt(end.paid), 'seller channel balance rose by exactly the amount paid');
   console.log(`  receipt: ${base}/receipt/${id}#${links.customer.split('#')[1]}`);
 }
 

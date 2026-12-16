@@ -2,7 +2,6 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { config } from './config.ts';
-import type { FiberMode } from './config.ts';
 import type { Unit } from './rules.ts';
 
 export type Db = DatabaseSync;
@@ -11,7 +10,7 @@ export type PartState = 'open' | 'held' | 'returned' | 'paid' | 'failed';
 
 export type Order = {
   id: string; seller: string; unit: Unit; item: string; total: number; guarantee: number;
-  promise_minutes: number; minute_ms: number; fiber_mode: FiberMode;
+  promise_minutes: number; minute_ms: number; fiber_mode: 'testnet';
   state: OrderState; end_reason: string | null;
   created_at: number; hold_deadline: number | null; hold_expires_at: number | null;
   promised_at: number | null; cutoff_at: number | null;
@@ -55,10 +54,6 @@ CREATE INDEX IF NOT EXISTS events_by_order ON events(order_id);
 CREATE TRIGGER IF NOT EXISTS intent_is_final BEFORE UPDATE OF intent ON parts
   WHEN OLD.intent IS NOT NULL AND NEW.intent IS NOT OLD.intent
   BEGIN SELECT RAISE(ABORT, 'intent is final'); END;
-CREATE TABLE IF NOT EXISTS simulated_invoices (
-  payment_hash TEXT PRIMARY KEY, amount INTEGER NOT NULL, status TEXT NOT NULL,
-  expires_at INTEGER NOT NULL, payment TEXT
-) STRICT;
 `;
 
 export function openDb(path = config.dbPath): Db {
@@ -96,7 +91,7 @@ export function transaction<T>(db: Db, work: () => T): T {
 }
 
 export const getOrder = (db: Db, id: string) =>
-  db.prepare('SELECT * FROM orders WHERE id = ?').get(id) as Order | undefined;
+  db.prepare(`SELECT * FROM orders WHERE id = ? AND fiber_mode = 'testnet'`).get(id) as Order | undefined;
 export const getParts = (db: Db, id: string) =>
   db.prepare('SELECT * FROM parts WHERE order_id = ? ORDER BY position').all(id) as Part[];
 export function logEvent(db: Db, orderId: string, type: string, at: number, details?: object) {
