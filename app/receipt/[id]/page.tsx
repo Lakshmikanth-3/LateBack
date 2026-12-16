@@ -3,14 +3,14 @@ import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
 import { useOrder } from '@/components/client.ts';
 import { useDemo } from '@/components/demo.tsx';
-import { Shell, Stubs, Waiting, clockTime, minutes } from '@/components/ui.tsx';
+import { Shell, Stubs, Waiting, clockTime, units } from '@/components/ui.tsx';
 import { formatCkb } from '@/lib/money.ts';
 import type { Receipt } from '@/lib/orders.ts';
 
-const orderPage = { restaurant: 'shop', customer: 'order', rider: 'rider' };
-const states = { open: 'Not held', held: 'Held', returned: 'Returned to customer', paid: 'Paid to restaurant', failed: 'Never taken' };
-const confirmedBy = { code: 'Confirmed by code', customer: 'Confirmed by customer', rider: 'Confirmed by rider' };
-const cancelled = { cutoff: 'Did not arrive in time', restaurant: 'Cancelled by restaurant', payment_failed: 'Payment could not be held' };
+const orderPage = { seller: 'shop', customer: 'order', staff: 'staff' };
+const states = { open: 'Not held', held: 'Held', returned: 'Returned to customer', paid: 'Paid to seller', failed: 'Never taken' };
+const confirmedBy = { code: 'Confirmed by code', customer: 'Confirmed by customer', staff: 'Customer didn’t answer, so yes' };
+const cancelled = { cutoff: 'Not done in time', seller: 'Cancelled by seller', payment_failed: 'Payment could not be held' };
 
 export default function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { order, linkError, offline } = useOrder<Receipt>(use(params).id, '/receipt');
@@ -21,15 +21,15 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   return (
     <Shell order={order} offline={offline} title={`Receipt: ${order.item}`}>
       <h1>Receipt</h1>
-      <p>{order.item} from {order.restaurant}</p>
+      <p>{order.item} from {order.seller}</p>
       <dl className="sums">
-        {order.promisedAt && <div><dt>Promised by</dt><dd>{clockTime(order.promisedAt)}</dd></div>}
-        {order.arrivalAt && <div><dt>Arrived</dt><dd>{clockTime(order.arrivalAt)}</dd></div>}
-        {order.arrivalAt && <div><dt>Late by</dt><dd>{order.lateMinutes ? minutes(order.lateMinutes) : 'On time'}</dd></div>}
-        {order.arrivalMethod && <div><dt>Arrival</dt><dd>{confirmedBy[order.arrivalMethod as keyof typeof confirmedBy]}</dd></div>}
+        {order.promisedAt && <div><dt>Promised by</dt><dd>{clockTime(order.promisedAt, order)}</dd></div>}
+        {order.arrivalAt && <div><dt>Done at</dt><dd>{clockTime(order.arrivalAt, order)}</dd></div>}
+        {order.arrivalAt && <div><dt>Late by</dt><dd>{order.lateMinutes ? units(order.lateMinutes, order.unit) : 'On time'}</dd></div>}
+        {order.arrivalMethod && <div><dt>Confirmation</dt><dd>{confirmedBy[order.arrivalMethod as keyof typeof confirmedBy]}</dd></div>}
         {order.endReason && <div><dt>Result</dt><dd>{cancelled[order.endReason as keyof typeof cancelled]}</dd></div>}
         <div><dt>Returned to customer</dt><dd>{formatCkb(order.returned)}</dd></div>
-        <div><dt>Paid to restaurant</dt><dd>{formatCkb(order.paid)}</dd></div>
+        <div><dt>Paid to seller</dt><dd>{formatCkb(order.paid)}</dd></div>
         <div><dt>Order total</dt><dd>{formatCkb(order.total)}</dd></div>
       </dl>
       {!order.finished && <p role="status">Moving the last pieces…</p>}
@@ -52,7 +52,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       <Link className="button quiet" href={`/${orderPage[order.role]}/${order.id}${token}`}>Back to the order</Link>
       {demo
         ? <Link className="button" href="/">Try another order</Link>
-        : order.role === 'restaurant' && <Link className="button quiet" href="/new">Create another order</Link>}
+        : order.role === 'seller' && <Link className="button quiet" href="/new">Create another order</Link>}
     </Shell>
   );
 }

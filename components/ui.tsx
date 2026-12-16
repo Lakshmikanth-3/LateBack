@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { formatCkb } from '@/lib/money.ts';
 import type { OrderView } from '@/lib/orders.ts';
+import type { Unit } from '@/lib/rules.ts';
 import { DemoBar } from './demo.tsx';
 import { SandTimer } from './sand-timer.tsx';
 
@@ -13,7 +14,7 @@ export const Logo = () => (
   <svg className="logo" viewBox="0 0 24 24" aria-hidden><path d="M4 2h16M4 22h16M6 2c0 5 4.5 7 4.5 10S6 17 6 22M18 2c0 5-4.500 7-4.500 10s4.500 5 4.500 10" /><path className="sand" d="M8 21c.5-3 2.500-4 4-5 1.500 1 3.500 2 4 5z" /></svg>
 );
 
-const viewNames = { restaurant: 'Restaurant', customer: 'Customer', rider: 'Rider' };
+const viewNames = { seller: 'Seller', customer: 'Customer', staff: 'Staff' };
 
 export function Shell({ order, offline, title, children }: { order?: OrderView | null; offline?: boolean; title?: string; children: ReactNode }) {
   const view = order ? viewNames[order.role] : '';
@@ -25,7 +26,7 @@ export function Shell({ order, offline, title, children }: { order?: OrderView |
         <Link href="/" className="brand"><Logo />LateBack</Link>
         {view && <span className="tag quiet-tag">{view} view</span>}
       </header>
-      {order?.fast && <p className="tag">Fast demo: 1 minute = {order.minuteMs / 1000} seconds</p>}
+      {order?.fast && <p className="tag">Fast demo: 1 {order.unit} = {order.minuteMs / 1000} seconds</p>}
       {order && <DemoBar order={order} />}
       {offline && <p className="notice" role="status">Connection lost. Trying again. Your order is still running.</p>}
       <main>{children}</main>
@@ -41,7 +42,7 @@ export function Shell({ order, offline, title, children }: { order?: OrderView |
 export function Waiting({ linkError, offline }: { linkError: string; offline: boolean }) {
   return (
     <Shell offline={offline}>
-      {linkError ? <><h1>This page can’t open</h1><p>{linkError} Check that you copied all of it, or ask the restaurant to send it again.</p><Link className="button" href="/">Go to the home page</Link></> : <p role="status">Loading the order…</p>}
+      {linkError ? <><h1>This page can’t open</h1><p>{linkError} Check that you copied all of it, or ask the seller to send it again.</p><Link className="button" href="/">Go to the home page</Link></> : <p role="status">Loading the order…</p>}
     </Shell>
   );
 }
@@ -87,19 +88,23 @@ export function Stubs({ order }: { order: OrderView }) {
         ))}
       </div>
       <p className="caption">
-        {returned} of {order.pieces.length} pieces returned{paid > 0 && `, ${paid} paid to the restaurant`}. Each piece is about {formatCkb(Math.floor(order.guarantee / order.pieces.length))}.
+        {returned} of {order.pieces.length} pieces returned{paid > 0 && `, ${paid} paid to the seller`}. Each piece is about {formatCkb(Math.floor(order.guarantee / order.pieces.length))}.
       </p>
     </section>
   );
 }
 
-export const minutes = (count: number) => `${count} ${count === 1 ? 'minute' : 'minutes'}`;
-export const clockTime = (at: number) =>
-  new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+export const units = (count: number, unit: Unit) => `${count} ${unit}${count === 1 ? '' : 's'}`;
+/** A promise made in hours can fall on another day, so it also shows the day. */
+export const clockTime = (at: number, { unit, fast }: OrderView) =>
+  new Date(at).toLocaleString([], unit === 'hour' && !fast
+    ? { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }
+    : { hour: 'numeric', minute: '2-digit', second: '2-digit' });
 
-/** Time left in order minutes, so fast demo mode counts down the same way. */
-export function countdown(until: number, now: number, minuteMs: number): string {
-  const seconds = Math.max(0, Math.ceil(((until - now) / minuteMs) * 60));
+/** Time left in the order's own minutes or hours, so fast demo mode counts down the same way. */
+export function countdown(until: number, now: number, { minuteMs, unit }: OrderView): string {
+  const seconds = Math.max(0, Math.ceil(((until - now) / minuteMs) * 60)); // sixtieths of the unit
+  if (unit === 'hour') return `${Math.floor(seconds / 60)}h ${seconds % 60}m`;
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
@@ -109,18 +114,20 @@ function OrderTimer({ order, flowing = false }: { order: OrderView; flowing?: bo
   return <SandTimer level={left / order.pieces.length} flowing={flowing && left > 0} accent="#ff5a2b" grid={5} label={`${left} of ${order.pieces.length} pieces still held`} />;
 }
 
-/** The same clock and the same amounts for the customer, restaurant and rider. */
+const short = { minute: 'min', hour: 'hr' };
+
+/** The same clock and the same amounts for the customer, seller and staff. */
 export function LiveStatus({ order, now }: { order: OrderView; now: number }) {
   if (order.state === 'ArrivalClaimed') {
-    return <div className="status"><OrderTimer order={order} /><p>The clock is paused at</p><h1 className="big">{order.lateMinutes ? `${order.lateMinutes} min late` : 'On time'}</h1>
+    return <div className="status"><OrderTimer order={order} /><p>The clock is paused at</p><h1 className="big">{order.lateMinutes ? `${order.lateMinutes} ${short[order.unit]} late` : 'On time'}</h1>
       <p>{formatCkb(order.returned)} returned</p></div>;
   }
   if (now > order.promisedAt!) {
-    return <div className="status late"><OrderTimer order={order} flowing /><p>Past the promised time</p><h1 className="big">{order.lateMinutes || "Under 1"} min late</h1>
+    return <div className="status late"><OrderTimer order={order} flowing /><p>Past the promised time</p><h1 className="big">{order.lateMinutes || 'Under 1'} {short[order.unit]} late</h1>
       <p><strong>{formatCkb(order.returned)} returned</strong> to the customer</p></div>;
   }
-  return <div className="status"><OrderTimer order={order} /><p>Arriving within</p><h1 className="big" role="timer">{countdown(order.promisedAt!, now, order.minuteMs)}</h1>
-    <p>Promised by {clockTime(order.promisedAt!)}</p></div>;
+  return <div className="status"><OrderTimer order={order} /><p>Due in</p><h1 className="big" role="timer">{countdown(order.promisedAt!, now, order)}</h1>
+    <p>Promised by {clockTime(order.promisedAt!, order)}</p></div>;
 }
 
 export function Finished({ order }: { order: OrderView }) {
@@ -128,15 +135,15 @@ export function Finished({ order }: { order: OrderView }) {
   useEffect(() => setToken(window.location.hash), []);
   const delivered = order.state === 'Delivered';
   const why = order.endReason === 'payment_failed' ? 'The payment could not be held, so the order did not start.'
-    : order.endReason === 'restaurant' ? 'The restaurant cancelled the order.' : 'The order did not arrive in time.';
+    : order.endReason === 'seller' ? 'The seller cancelled the order.' : 'It wasn’t done in time, so all the money went back.';
   return (
     <>
-      <h1>{delivered ? (order.lateMinutes ? `Arrived ${minutes(order.lateMinutes)} late` : 'Arrived on time') : 'Order cancelled'}</h1>
+      <h1>{delivered ? (order.lateMinutes ? `Done ${units(order.lateMinutes, order.unit)} late` : 'Done on time') : 'Order cancelled'}</h1>
       {!delivered && <p>{why}</p>}
       {order.endReason !== 'payment_failed' && (
         <dl className="sums">
           <div><dt>Returned to customer</dt><dd>{formatCkb(order.returned)}</dd></div>
-          <div><dt>Paid to restaurant</dt><dd>{formatCkb(order.paid)}</dd></div>
+          <div><dt>Paid to seller</dt><dd>{formatCkb(order.paid)}</dd></div>
         </dl>
       )}
       {!order.finished && <p role="status">Moving the last pieces…</p>}

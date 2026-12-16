@@ -41,7 +41,7 @@ function Scanner({ onCode, onFail }: { onCode: (code: string) => void; onFail: (
   return <video ref={video} muted playsInline aria-label="Camera view" />;
 }
 
-export default function Rider({ params }: { params: Promise<{ id: string }> }) {
+export default function Staff({ params }: { params: Promise<{ id: string }> }) {
   const { order, now, linkError, offline, error, busy, act } = useOrder(use(params).id);
   const demo = useDemo(order?.id ?? '-');
   const [mode, setMode] = useState<'start' | 'scan' | 'type' | 'claim'>('start');
@@ -66,14 +66,14 @@ export default function Rider({ params }: { params: Promise<{ id: string }> }) {
       {(order.state === 'Created' || order.state === 'Holding') && <><h1>Not ready yet</h1><p>The customer hasn’t paid. This page updates by itself when they do.</p></>}
       {order.state === 'ArrivalClaimed' && <>
         <LiveStatus order={order} now={now} />
-        <p role="status">Your arrival time is saved. Waiting for the customer to answer: {countdown(order.answerBy!, now, order.minuteMs)}</p>
+        <p role="status">The time is saved. Waiting for the customer to answer: {countdown(order.answerBy!, now, order)}</p>
       </>}
       {(order.state === 'Active' || order.state === 'Late') && <>
         <LiveStatus order={order} now={now} />
         {mode === 'start' && <>
           {demo && <button disabled={busy} onClick={useCustomerCode}>Use the customer’s code (demo)</button>}
           <button className={demo ? 'quiet' : undefined} onClick={() => { setCameraFailed(false); setMode('scan'); }}>Scan the customer’s code</button>
-          <button className="quiet" onClick={() => setMode('claim')}>I’ve arrived, but no code</button>
+          <button className="quiet" onClick={() => setMode('claim')}>It’s done, but no code</button>
         </>}
         {mode === 'scan' && <>
           <Scanner onCode={(found) => { setMode('start'); void act('confirm', { code: found }); }} onFail={() => { setCameraFailed(true); setMode('type'); }} />
@@ -83,15 +83,15 @@ export default function Rider({ params }: { params: Promise<{ id: string }> }) {
           <form onSubmit={(event) => { event.preventDefault(); void act('confirm', { code }); }}>
             {cameraFailed && <p>The camera isn’t available. Type the code under the customer’s QR code.</p>}
             <label>Customer’s code<input value={code} onChange={(event) => setCode(event.target.value)} autoCapitalize="characters" autoComplete="off" spellCheck={false} required /></label>
-            <button disabled={busy}>Confirm arrival</button>
+            <button disabled={busy}>Confirm it’s done</button>
             <button type="button" className="quiet" onClick={() => setMode('start')}>Back</button>
           </form>
         )}
         {mode === 'claim' && <div className="ask">
-          <p>We save the time now and ask the customer. They have 5 minutes to answer, and no answer counts as yes.</p>
+          <p>We save the time now and ask the customer. They have 5 {order.unit}s to answer, and no answer counts as yes.</p>
           <label className="check"><input type="checkbox" checked={shareLocation} onChange={(event) => setShareLocation(event.target.checked)} />
             <span>Share my location with the customer<br /><small>Optional. Deleted once this is settled.</small></span></label>
-          <div className="pair"><button disabled={busy} onClick={claim}>I’ve arrived</button>
+          <div className="pair"><button disabled={busy} onClick={claim}>It’s done</button>
             <button className="quiet" onClick={() => setMode('start')}>Back</button></div>
         </div>}
       </>}

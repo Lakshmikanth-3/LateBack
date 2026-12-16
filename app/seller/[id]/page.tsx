@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { use, useState } from 'react';
 import { useOrder } from '@/components/client.ts';
 import { useDemo } from '@/components/demo.tsx';
-import { Finished, LiveStatus, Problem, Qr, SendLink, Shell, Stubs, Waiting } from '@/components/ui.tsx';
+import { Finished, LiveStatus, Problem, Qr, SendLink, Shell, Stubs, Waiting, units } from '@/components/ui.tsx';
 import { formatCkb } from '@/lib/money.ts';
 
 export default function Shop({ params }: { params: Promise<{ id: string }> }) {
@@ -17,7 +17,7 @@ export default function Shop({ params }: { params: Promise<{ id: string }> }) {
     <Shell order={order} offline={offline}>
       {order.state === 'Created' && <>
         <h1>Send this to your customer</h1>
-        <p>{order.item}, {formatCkb(order.total)}. The clock starts when their payment is held.</p>
+        <p>{order.item}, {formatCkb(order.total)}, promised in {units(order.promiseMinutes, order.unit)}. The clock starts when their payment is held.</p>
         <Qr text={`${window.location.origin}${customer}`} label="Customer order link" />
         {demo && <Link className="button" href={customer}>Continue as the customer</Link>}
         <SendLink path={customer} label="Send link" quiet={!!demo} />
@@ -27,10 +27,10 @@ export default function Shop({ params }: { params: Promise<{ id: string }> }) {
       {running && <>
         <LiveStatus order={order} now={now} />
         <Stubs order={order} />
-        {demo && <Link className="button" href={order.links!.rider}>Continue as the rider</Link>}
-        <SendLink path={order.links!.rider} label="Send link to your rider" quiet={!!demo} />
-        {!demo && <a className="button quiet" href={order.links!.rider} target="_blank" rel="noreferrer">Open rider page</a>}
-        <p className="caption">Only your rider should have this link.</p>
+        {demo && <Link className="button" href={order.links!.staff}>Continue as the staff</Link>}
+        <SendLink path={order.links!.staff} label="Send link to whoever does the job" quiet={!!demo} />
+        {!demo && <a className="button quiet" href={order.links!.staff} target="_blank" rel="noreferrer">Open staff page</a>}
+        <p className="caption">If you do the job yourself, open the staff page. Don’t share this link with the customer.</p>
         {order.state !== 'ArrivalClaimed' && (sure
           ? <div className="ask"><p>Cancel and return everything still held to the customer? This can’t be undone.</p>
               <div className="pair"><button className="quiet" onClick={() => setSure(false)}>Keep order</button>
