@@ -1,0 +1,10 @@
+.git
+.env
+.next
+node_modules
+data
+fiber
+docs
+*.mp4
+*.tsbuildinfo
+PRD*

@@ -11,6 +11,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "host": "node scripts/host.ts",
     "worker": "node --disable-warning=ExperimentalWarning worker/main.ts",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/*.test.ts\"",
     "e2e": "node scripts/e2e.ts",
