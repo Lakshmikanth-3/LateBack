@@ -35,8 +35,8 @@ header { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 
 form, .stack { display: grid; gap: 1.1rem; }
 label { display: grid; gap: .35rem; font-weight: 500; }
-label small, .caption { color: var(--soft); font-weight: 400; font-size: .9375rem; }
-input:not([type=checkbox], [type=range]) { width: 100%; min-height: 3.4rem; padding: .7rem 1.1rem; border: 1px solid #868b90; border-radius: 1rem; background: #f5f6f6; color: inherit; font: inherit; }
+label small, legend small, .caption { color: var(--soft); font-weight: 400; font-size: .9375rem; }
+select, input:not([type=checkbox], [type=range]) { width: 100%; min-height: 3.4rem; padding: .7rem 1.1rem; border: 1px solid #868b90; border-radius: 1rem; background: #f5f6f6; color: inherit; font: inherit; }
 .check { grid-template-columns: 1.5rem 1fr; align-items: start; column-gap: .75rem; }
 .check input { width: 1.5rem; height: 1.5rem; accent-color: var(--hot); margin: 0; }
 .preview { background: var(--wash); border-radius: 1rem; padding: 1rem 1.1rem; }
@@ -82,9 +82,20 @@ code { overflow-wrap: anywhere; font-size: .8125rem; }
 .demo a[aria-current] { background: #fff; color: var(--ink); font-weight: 500; }
 .demo :focus-visible, .menu :focus-visible { outline-color: #ff8a66; }
 
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chips button { display: inline-flex; width: auto; min-height: 2.75rem; padding: 0 1rem; border: 1px solid currentColor; border-radius: 2rem; background: none; color: inherit; font-size: .9375rem; font-weight: 400; }
+.chips button::before { content: none; }
+.chips button:hover { background: #8886; }
+.chips button[aria-pressed=true] { border-color: var(--hot); background: var(--hot); color: #fff; }
+.start { display: grid; gap: .6rem; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: .35rem; font-weight: 500; }
+legend small { display: block; margin-top: .35rem; }
+.within { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+
 /* ------------------------------------------------ home */
 .menu { position: fixed; z-index: 10; top: 0; left: 0; right: 0; display: flex; gap: .4rem; padding: calc(var(--gap) * .7) var(--gap); pointer-events: none; }
-.menu a { pointer-events: auto; display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.05rem; border: 1px solid #ffffff26; border-radius: 2rem; background: #15171ae6; color: #fff; font-size: .9375rem; white-space: nowrap; text-decoration: none; transition: background .2s, color .2s; }
+.menu a { pointer-events: auto; display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; padding: 0 1.05rem; border: 1px solid #ffffff26; border-radius: 2rem; background: var(--ink); color: #fff; font-size: .9375rem; white-space: nowrap; text-decoration: none; transition: background .2s, color .2s; }
 .menu a:hover, .menu a[aria-current] { background: #fff; color: var(--ink); }
 .menu .home-link { margin-right: auto; font-weight: 500; }
 .menu .menu-cta { background: var(--hot); }
@@ -111,7 +122,6 @@ code { overflow-wrap: anywhere; font-size: .8125rem; }
 .pitch .caption { color: #e3e6e7; }
 .hero h1 { grid-area: 1 / 2; justify-self: end; align-self: center; max-width: 8.5em; font-size: clamp(2rem, 3.4vw, 3.1rem); }
 .hero .wordmark { position: relative; grid-column: 1 / -1; padding-top: 2rem; }
-.hero::before { content: ""; grid-area: 2 / 1 / 3 / -1; height: 1px; background: #ffffff38; }
 .hero .wordmark { grid-row: 2; }
 .hero h1 span { color: #ced2d4; }
 .hero .quiet, .dark .quiet { border-color: #c5c9cb; color: #fff; background: #15171a66; }
@@ -131,6 +141,7 @@ code { overflow-wrap: anywhere; font-size: .8125rem; }
 .features svg { fill: #fff; background: #ffffff0d; border-radius: 1rem; padding: 1rem; width: 100%; }
 
 .timeline { display: grid; grid-template-columns: 2fr 3fr; gap: var(--gap); max-width: 75rem; margin: auto; }
+.timeline .chips { padding-top: 6rem; }
 .timeline ol { list-style: none; padding: 0; }
 .timeline li { min-height: 70svh; display: flex; flex-direction: column; justify-content: center; gap: .9rem; opacity: .5; transition: opacity .4s; }
 .timeline li[data-active=true] { opacity: 1; }
@@ -178,7 +189,6 @@ code { overflow-wrap: anywhere; font-size: .8125rem; }
   .pitch { grid-area: 2 / 1; padding-bottom: 1.25rem; }
   .fact { display: none; }
   .hero .wordmark { padding-top: 1.1rem; }
-  .hero::before { grid-area: 3 / 1; }
   .hero .wordmark { grid-row: 3; }
   .faq { grid-template-columns: 1fr; }
   .menu { gap: .3rem; }

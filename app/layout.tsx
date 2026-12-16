@@ -7,7 +7,7 @@ const grotesk = Host_Grotesk({ subsets: ['latin'], variable: '--font' });
 
 export const metadata: Metadata = {
   title: 'LateBack',
-  description: 'On time, or your money comes back every minute.',
+  description: 'Make the payment follow the promise. On time, the seller gets everything. Late, the money starts coming back by itself.',
 };
 export const viewport: Viewport = { themeColor: '#4d5155' };
 

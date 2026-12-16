@@ -4,13 +4,18 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { createOrder } from '@/components/client.ts';
 import { saveDemo } from '@/components/demo.tsx';
+import { ExamplePicker } from '@/components/examples.tsx';
+import type { Example } from '@/components/examples.tsx';
 import { Problem, Shell } from '@/components/ui.tsx';
 import { formatCkb, parseCkb, splitGuarantee } from '@/lib/money.ts';
-import { PIECES } from '@/lib/rules.ts';
+import { MAX_PROMISE, PIECES } from '@/lib/rules.ts';
+import type { Unit } from '@/lib/rules.ts';
 
 export default function NewOrder() {
   const router = useRouter();
-  const [form, setForm] = useState({ item: '', price: '', minutes: '30', guarantee: '' });
+  const [form, setForm] = useState({ seller: '', item: '', price: '', promise: '30', guarantee: '' });
+  const [unit, setUnit] = useState<Unit>('minute');
+  const [example, setExample] = useState<Example | null>(null);
   const [fast, setFast] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -26,9 +31,9 @@ export default function NewOrder() {
     setBusy(true);
     setError('');
     try {
-      const order = await createOrder({ item: form.item, total, guarantee, promiseMinutes: Number(form.minutes), fast });
+      const order = await createOrder({ seller: form.seller, item: form.item, total, guarantee, promiseMinutes: Number(form.promise), unit, fast });
       if (fast) saveDemo(order);
-      router.push(order.links.restaurant);
+      router.push(order.links.seller);
     } catch (problem) {
       setError((problem as Error).message);
       setBusy(false);
@@ -37,19 +42,35 @@ export default function NewOrder() {
   return (
     <Shell title="New order">
       <h1>New order</h1>
-      <p>You’ll get one link for your customer and one for your rider.</p>
-      <button type="button" className="quiet" onClick={() => setForm({ item: 'Chicken biryani', price: '50', minutes: '30', guarantee: '10' })}>Fill in an example</button>
+      <p>You’ll get one link for your customer and one for whoever does the job.</p>
+      <div className="start">
+        <p className="caption">Start from an example, or fill it in yourself.</p>
+        <ExamplePicker value={example} onPick={(pick) => {
+          setExample(pick);
+          setUnit(pick.unit);
+          setForm({ seller: pick.seller, item: pick.item, price: '50', promise: String(pick.promise), guarantee: '10' });
+        }} />
+      </div>
       <form onSubmit={submit}>
-        <label>What are you delivering?<input value={form.item} onChange={set('item')} maxLength={80} required /></label>
+        <label>Your business name<input value={form.seller} onChange={set('seller')} maxLength={60} required /></label>
+        <label>What are you promising?<small>A visit, a repair, a parcel, a finished job.</small>
+          <input value={form.item} onChange={set('item')} maxLength={80} required /></label>
         <label>Price in CKB<input value={form.price} onChange={set('price')} inputMode="decimal" required /></label>
-        <label>Promised time, in minutes<small>Counted from when the customer’s payment is held.</small>
-          <input value={form.minutes} onChange={set('minutes')} type="number" min={1} max={180} required /></label>
-        <label>Late guarantee in CKB<small>The most you give back if you are up to 60 minutes late.</small>
+        <fieldset>
+          <legend>Done within<small>Counted from when the customer’s payment is held. Up to 3 hours in minutes, or 7 days in hours.</small></legend>
+          <div className="within">
+            <input aria-label="Promised time" value={form.promise} onChange={set('promise')} type="number" min={1} max={MAX_PROMISE[unit]} required />
+            <select aria-label="Minutes or hours" value={unit} onChange={(event) => setUnit(event.target.value as Unit)}>
+              <option value="minute">minutes</option><option value="hour">hours</option>
+            </select>
+          </div>
+        </fieldset>
+        <label>Late guarantee in CKB<small>The most you give back if you are up to 60 {unit}s late.</small>
           <input value={form.guarantee} onChange={set('guarantee')} inputMode="decimal" required /></label>
         <div className="preview" aria-live="polite">{ready
-          ? <p><strong>If you are 10 minutes late, you return {formatCkb(tenLate)}.</strong> If you are more than 60 minutes late, the customer gets everything back.</p>
+          ? <p><strong>If you are 10 {unit}s late, you return {formatCkb(tenLate)}.</strong> If you are more than 60 {unit}s late, the customer gets everything back.</p>
           : <p>Enter a price and a smaller guarantee to see what being late costs.</p>}</div>
-        <label className="check"><input type="checkbox" checked={fast} onChange={(event) => setFast(event.target.checked)} /><span>Fast demo<br /><small>Minutes pass in seconds, and you can play all three people.</small></span></label>
+        <label className="check"><input type="checkbox" checked={fast} onChange={(event) => setFast(event.target.checked)} /><span>Fast demo<br /><small>{unit === 'hour' ? 'Hours' : 'Minutes'} pass in seconds, and you can play all three people.</small></span></label>
         <Problem text={error} />
         <button disabled={busy}>{busy ? 'Creating…' : 'Create order link'}</button>
       </form>
