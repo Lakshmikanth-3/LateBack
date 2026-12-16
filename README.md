@@ -42,7 +42,8 @@ Orders move money one way. When the customer node runs low, send some back: `npm
 |---|---|
 | Order rules, worker recovery, codes, receipts | Built. T1 to T9 pass against simulated payments |
 | Fiber connection | Built for fnn v0.10.1. Two real nodes with a direct 500 CKB testnet channel |
-| Holding, returning and paying real testnet CKB | Real. On 16 December 2026 (UTC), `npm run e2e` passed on testnet with one on-time order (10 CKB paid) and one order 5 minutes late (0.5 CKB returned, 9.5 CKB paid). The restaurant's channel balance rose by exactly the amount paid both times. An order that never arrived also returned all 50 CKB at the cutoff. Disputes and worker restarts are tested only with simulated payments |
+| Holding, returning and paying real testnet CKB | Real. On 16 December 2026 (UTC), `npm run e2e` passed on testnet with one on-time order (10 CKB paid) and one order 5 minutes late (0.5 CKB returned, 9.5 CKB paid). The restaurant's channel balance rose by exactly the amount paid both times. An order that never arrived also returned all 50 CKB at the cutoff. An order the customer disputed with "Not here" also passed (6 minutes late, 0.6 CKB returned, 9.4 CKB paid). Worker restarts are tested only with simulated payments |
+| Code scan | Works in Chrome with a fake camera feed showing the code. Not yet tried on a real phone |
 | Customer wallet | A demo node run by the team |
 | Restaurant and food | Sample data |
 | Time | Real minutes, or fast demo mode (1 minute = 3 seconds), which is labelled on screen |
@@ -69,12 +70,14 @@ Orders move money one way. When the customer node runs low, send some back: `npm
 - Phone location can be faked, and an unanswered "I've arrived" favours the rider.
 - Anyone who can open the site can create orders that spend the demo node's test CKB. Keep `MAX_PRICE_CKB` low when hosting.
 
-## Differences from the PRD
+## Design choices
 
-- SQLite instead of PostgreSQL. The web app and worker must therefore run on the same machine.
-- The promised time is set in minutes and counted from when every part is held, which is rule 1 in section 8.
+- SQLite, not a database server. The web app and worker must therefore run on the same machine.
+- The promised time is set in minutes and counted from when every part is held.
 - A rider can claim arrival without a code at most 3 times per order.
 
 ## Hosting
 
-Use one always-on machine for the web app, the worker and both nodes. Expose only port 3000, behind HTTPS; phones block the camera without it. Never expose ports 8227 or 8237. Back up `.env` and `fiber/`.
+**Public demo, simulated payments.** `npm run host` runs the web app and worker together, and the `Dockerfile` does the same in one container. On Render, choose New > Blueprint and pick this repository; `render.yaml` has the settings. The free plan sleeps when nobody visits and loses its orders when it restarts, so open the site a minute before showing it.
+
+**Real Fiber testnet payments.** Use one always-on machine for the web app, the worker and both nodes. Expose only port 3000, behind HTTPS; phones block the camera without it. Never expose ports 8227 or 8237. Back up `.env` and `fiber/`.

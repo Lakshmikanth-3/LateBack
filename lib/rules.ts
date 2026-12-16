@@ -1,4 +1,4 @@
-/** The order rules from PRD section 8, as pure functions. No clock, database or network in here. */
+/** The order rules, as pure functions. No clock, database or network in here. */
 export const PIECES = 20;
 export const CUTOFF_MINUTES = 60;
 export const ANSWER_MINUTES = 5;
