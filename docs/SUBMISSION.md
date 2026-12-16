@@ -14,8 +14,8 @@ TODO: team name, members and roles
 
 ## Links
 
-- Hosted product: https://lateback.vercel.app
-- Video: TODO
+- Hosted product: TODO: paste the working link on submission day (real Fiber testnet payments, served from the team's own computer)
+- Video: TODO: upload data/video/lateback-demo.mp4 (1 min 46 s) and paste the link
 - Code access for judges: TODO (if the repository is private, invite the judges)
 
 ## Target audience
@@ -26,7 +26,7 @@ TODO: team name, members and roles
 
 ## Market research
 
-TODO: add real interview answers here. Aim for 3 business owners from different trades and 5 customers.
+TODO: add real interview answers here (questions are in INTERVIEWS.md). Aim for 3 business owners from different trades and 5 customers.
 
 | Person | Type | Key answer |
 |---|---|---|
@@ -100,4 +100,4 @@ Payment holding may be regulated. We will get legal advice before using real mon
 
 ## AI use
 
-TODO: list the AI tools used and claim the allowance (up to $20), if you want it. AI tools helped write the code, tests and this draft.
+TODO: confirm the list of tools (Claude Code was used) and claim the allowance (up to $20), if you want it. AI tools helped write the code, tests and this draft.
