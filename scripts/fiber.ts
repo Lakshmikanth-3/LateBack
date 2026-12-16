@@ -73,7 +73,27 @@ function start() {
     return child;
   });
   for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => children.forEach((child) => child.kill()));
+  void keepConnected();
 }
+
+/** The nodes don't announce their addresses, so after a restart they never find each other again by themselves. */
+async function keepConnected() {
+  let connected = false;
+  for (;;) {
+    try {
+      const { pubkey } = await info('seller');
+      const { peers } = await rpc<{ peers: { pubkey: string }[] }>(nodes.customer.rpc, 'list_peers');
+      const found = peers.some((peer) => peer.pubkey === pubkey);
+      if (found !== connected) console.log(found ? 'The nodes are connected to each other.' : 'The nodes lost each other. Reconnecting.');
+      connected = found;
+      if (!found) await connect(pubkey);
+    } catch {
+      connected = false; // still starting up: try again
+    }
+    await sleep(connected ? 15_000 : 2000);
+  }
+}
+const connect = (pubkey: string) => rpc(nodes.customer.rpc, 'connect_peer', [{ address: `/ip4/127.0.0.1/tcp/${nodes.seller.p2p}`, pubkey }]);
 
 type Channel = { channel_id: string; state: { state_name: string }; local_balance: string; remote_balance: string; offered_tlc_balance: string };
 const info = (name: Name) => rpc<{ pubkey: string; default_funding_lock_script: { args: string } }>(nodes[name].rpc, 'node_info');
@@ -95,7 +115,7 @@ async function status() {
 async function openChannel() {
   const { pubkey } = await info('seller');
   if (!(await channels()).length) {
-    await rpc(nodes.customer.rpc, 'connect_peer', [{ address: `/ip4/127.0.0.1/tcp/${nodes.seller.p2p}`, pubkey }]);
+    await connect(pubkey);
     await sleep(2000);
     await rpc(nodes.customer.rpc, 'open_channel', [{ pubkey, funding_amount: hex(CHANNEL_CKB * SHANNONS), public: false }]);
     console.log('Channel requested. Waiting for the testnet to confirm it (a few minutes)…');
