@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { OrderView } from '@/lib/orders.ts';
+import type { Links } from './demo.tsx';
 
 async function request<T>(path: string, token: string | null, body?: object): Promise<T> {
   const response = await fetch(path, {
@@ -12,7 +13,10 @@ async function request<T>(path: string, token: string | null, body?: object): Pr
   if (!response.ok) throw Object.assign(new Error(data.error ?? 'Could not reach the server. Try again.'), { status: response.status });
   return data;
 }
-export const createOrder = (body: object) => request<{ links: { restaurant: string } }>('/api/orders', null, body);
+export const createOrder = (body: object) => request<{ id: string; links: Links }>('/api/orders', null, body);
+
+/** Read an order with another of its links. */
+export const readOrder = (id: string, link: string) => request<OrderView>(`/api/orders/${id}`, link.split('#')[1]);
 
 /** The private part of the link sits after "#", so it never reaches server logs. */
 const linkToken = () => window.location.hash.slice(1);

@@ -3,6 +3,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { createOrder } from '@/components/client.ts';
+import { saveDemo } from '@/components/demo.tsx';
 import { Problem, Shell } from '@/components/ui.tsx';
 import { formatCkb, parseCkb, splitGuarantee } from '@/lib/money.ts';
 import { PIECES } from '@/lib/rules.ts';
@@ -25,15 +26,19 @@ export default function NewOrder() {
     setBusy(true);
     setError('');
     try {
-      router.push((await createOrder({ item: form.item, total, guarantee, promiseMinutes: Number(form.minutes), fast })).links.restaurant);
+      const order = await createOrder({ item: form.item, total, guarantee, promiseMinutes: Number(form.minutes), fast });
+      if (fast) saveDemo(order);
+      router.push(order.links.restaurant);
     } catch (problem) {
       setError((problem as Error).message);
       setBusy(false);
     }
   };
   return (
-    <Shell>
+    <Shell title="New order">
       <h1>New order</h1>
+      <p>You’ll get one link for your customer and one for your rider.</p>
+      <button type="button" className="quiet" onClick={() => setForm({ item: 'Chicken biryani', price: '50', minutes: '30', guarantee: '10' })}>Fill in an example</button>
       <form onSubmit={submit}>
         <label>What are you delivering?<input value={form.item} onChange={set('item')} maxLength={80} required /></label>
         <label>Price in CKB<input value={form.price} onChange={set('price')} inputMode="decimal" required /></label>
@@ -44,7 +49,7 @@ export default function NewOrder() {
         <div className="preview" aria-live="polite">{ready
           ? <p><strong>If you are 10 minutes late, you return {formatCkb(tenLate)}.</strong> If you are more than 60 minutes late, the customer gets everything back.</p>
           : <p>Enter a price and a smaller guarantee to see what being late costs.</p>}</div>
-        <label className="check"><input type="checkbox" checked={fast} onChange={(event) => setFast(event.target.checked)} /><span>Fast demo: minutes pass in seconds</span></label>
+        <label className="check"><input type="checkbox" checked={fast} onChange={(event) => setFast(event.target.checked)} /><span>Fast demo<br /><small>Minutes pass in seconds, and you can play all three people.</small></span></label>
         <Problem text={error} />
         <button disabled={busy}>{busy ? 'Creating…' : 'Create order link'}</button>
       </form>

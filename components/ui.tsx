@@ -5,14 +5,28 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { formatCkb } from '@/lib/money.ts';
 import type { OrderView } from '@/lib/orders.ts';
+import { DemoBar } from './demo.tsx';
+import { SandTimer } from './sand-timer.tsx';
 
-export function Shell({ order, offline, children }: { order?: OrderView | null; offline?: boolean; children: ReactNode }) {
+/** The small sand timer from the app icon. */
+export const Logo = () => (
+  <svg className="logo" viewBox="0 0 24 24" aria-hidden><path d="M4 2h16M4 22h16M6 2c0 5 4.5 7 4.5 10S6 17 6 22M18 2c0 5-4.500 7-4.500 10s4.500 5 4.500 10" /><path className="sand" d="M8 21c.5-3 2.500-4 4-5 1.500 1 3.500 2 4 5z" /></svg>
+);
+
+const viewNames = { restaurant: 'Restaurant', customer: 'Customer', rider: 'Rider' };
+
+export function Shell({ order, offline, title, children }: { order?: OrderView | null; offline?: boolean; title?: string; children: ReactNode }) {
+  const view = order ? viewNames[order.role] : '';
+  const name = title ?? (view ? `${view}: ${order!.item}` : 'Order');
+  useEffect(() => { document.title = `${name} | LateBack`; }, [name]);
   return (
     <div className="shell">
       <header>
-        <Link href="/" className="brand">LateBack</Link>
-        {order?.fast && <span className="tag">Fast demo: 1 minute = {order.minuteMs / 1000} seconds</span>}
+        <Link href="/" className="brand"><Logo />LateBack</Link>
+        {view && <span className="tag quiet-tag">{view} view</span>}
       </header>
+      {order?.fast && <p className="tag">Fast demo: 1 minute = {order.minuteMs / 1000} seconds</p>}
+      {order && <DemoBar order={order} />}
       {offline && <p className="notice" role="status">Connection lost. Trying again. Your order is still running.</p>}
       <main>{children}</main>
       {order && (
@@ -27,7 +41,7 @@ export function Shell({ order, offline, children }: { order?: OrderView | null; 
 export function Waiting({ linkError, offline }: { linkError: string; offline: boolean }) {
   return (
     <Shell offline={offline}>
-      {linkError ? <><h1>This page can’t open</h1><p>{linkError} Ask the restaurant to send it again.</p></> : <p role="status">Loading the order…</p>}
+      {linkError ? <><h1>This page can’t open</h1><p>{linkError} Check that you copied all of it, or ask the restaurant to send it again.</p><Link className="button" href="/">Go to the home page</Link></> : <p role="status">Loading the order…</p>}
     </Shell>
   );
 }
@@ -41,7 +55,25 @@ export function Qr({ text, label }: { text: string; label: string }) {
   return image ? <img className="qr" src={image} alt={label} width={240} height={240} /> : <div className="qr" />;
 }
 
-/** The late guarantee as 20 tear-off stubs. A returned stub drops and shows an arrow, so color is never the only sign. */
+/** Opens the phone's share sheet, or copies the link where there is none. */
+export function SendLink({ path, label, quiet }: { path: string; label: string; quiet?: boolean }) {
+  const [result, setResult] = useState('');
+  const send = async () => {
+    const url = `${window.location.origin}${path}`;
+    try {
+      if (navigator.share) await navigator.share({ url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setResult('Link copied.');
+      }
+    } catch (problem) {
+      if ((problem as Error).name !== 'AbortError') setResult('Could not share from this browser. Open the page and copy its address.');
+    }
+  };
+  return <><button type="button" className={quiet ? 'quiet' : undefined} onClick={send}>{label}</button>{result && <p className="caption" role="status">{result}</p>}</>;
+}
+
+/** The late guarantee as 20 coins. A returned coin shows an arrow, so color is never the only sign. */
 export function Stubs({ order }: { order: OrderView }) {
   const returned = order.pieces.filter((piece) => piece.state === 'returned').length;
   const paid = order.pieces.filter((piece) => piece.state === 'paid').length;
@@ -71,17 +103,23 @@ export function countdown(until: number, now: number, minuteMs: number): string 
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
+/** One piece is one twentieth of the sand, so the timer always matches the money. */
+function OrderTimer({ order, flowing = false }: { order: OrderView; flowing?: boolean }) {
+  const left = order.pieces.filter((piece) => !piece.leaving).length;
+  return <SandTimer level={left / order.pieces.length} flowing={flowing && left > 0} accent="#ff5a2b" grid={5} label={`${left} of ${order.pieces.length} pieces still held`} />;
+}
+
 /** The same clock and the same amounts for the customer, restaurant and rider. */
 export function LiveStatus({ order, now }: { order: OrderView; now: number }) {
   if (order.state === 'ArrivalClaimed') {
-    return <div className="status"><p>The clock is paused at</p><h1 className="big">{order.lateMinutes ? `${order.lateMinutes} min late` : 'On time'}</h1>
+    return <div className="status"><OrderTimer order={order} /><p>The clock is paused at</p><h1 className="big">{order.lateMinutes ? `${order.lateMinutes} min late` : 'On time'}</h1>
       <p>{formatCkb(order.returned)} returned</p></div>;
   }
   if (now > order.promisedAt!) {
-    return <div className="status late"><p>Past the promised time</p><h1 className="big">{order.lateMinutes || "Under 1"} min late</h1>
+    return <div className="status late"><OrderTimer order={order} flowing /><p>Past the promised time</p><h1 className="big">{order.lateMinutes || "Under 1"} min late</h1>
       <p><strong>{formatCkb(order.returned)} returned</strong> to the customer</p></div>;
   }
-  return <div className="status"><p>Arriving within</p><h1 className="big" role="timer">{countdown(order.promisedAt!, now, order.minuteMs)}</h1>
+  return <div className="status"><OrderTimer order={order} /><p>Arriving within</p><h1 className="big" role="timer">{countdown(order.promisedAt!, now, order.minuteMs)}</h1>
     <p>Promised by {clockTime(order.promisedAt!)}</p></div>;
 }
 

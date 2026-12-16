@@ -1,7 +1,8 @@
 'use client';
 import jsQR from 'jsqr';
 import { use, useEffect, useRef, useState } from 'react';
-import { useOrder } from '@/components/client.ts';
+import { readOrder, useOrder } from '@/components/client.ts';
+import { useDemo } from '@/components/demo.tsx';
 import { Finished, LiveStatus, Problem, Shell, Waiting, countdown } from '@/components/ui.tsx';
 
 function Scanner({ onCode, onFail }: { onCode: (code: string) => void; onFail: () => void }) {
@@ -42,12 +43,18 @@ function Scanner({ onCode, onFail }: { onCode: (code: string) => void; onFail: (
 
 export default function Rider({ params }: { params: Promise<{ id: string }> }) {
   const { order, now, linkError, offline, error, busy, act } = useOrder(use(params).id);
+  const demo = useDemo(order?.id ?? '-');
   const [mode, setMode] = useState<'start' | 'scan' | 'type' | 'claim'>('start');
   const [cameraFailed, setCameraFailed] = useState(false);
   const [code, setCode] = useState('');
   const [shareLocation, setShareLocation] = useState(false);
   if (!order || linkError) return <Waiting linkError={linkError} offline={offline} />;
 
+  /** Trying the demo alone, there is no second phone to scan. */
+  const useCustomerCode = async () => {
+    const customer = await readOrder(order.id, demo!.links.customer);
+    await act('confirm', { code: customer.code });
+  };
   const claim = async () => {
     const location = shareLocation ? await new Promise<object | null>((resolve) =>
       navigator.geolocation.getCurrentPosition(
@@ -56,7 +63,7 @@ export default function Rider({ params }: { params: Promise<{ id: string }> }) {
   };
   return (
     <Shell order={order} offline={offline}>
-      {(order.state === 'Created' || order.state === 'Holding') && <><h1>Not ready yet</h1><p>Wait for the customer’s payment to be held.</p></>}
+      {(order.state === 'Created' || order.state === 'Holding') && <><h1>Not ready yet</h1><p>The customer hasn’t paid. This page updates by itself when they do.</p></>}
       {order.state === 'ArrivalClaimed' && <>
         <LiveStatus order={order} now={now} />
         <p role="status">Your arrival time is saved. Waiting for the customer to answer: {countdown(order.answerBy!, now, order.minuteMs)}</p>
@@ -64,7 +71,8 @@ export default function Rider({ params }: { params: Promise<{ id: string }> }) {
       {(order.state === 'Active' || order.state === 'Late') && <>
         <LiveStatus order={order} now={now} />
         {mode === 'start' && <>
-          <button onClick={() => { setCameraFailed(false); setMode('scan'); }}>Scan code</button>
+          {demo && <button disabled={busy} onClick={useCustomerCode}>Use the customer’s code (demo)</button>}
+          <button className={demo ? 'quiet' : undefined} onClick={() => { setCameraFailed(false); setMode('scan'); }}>Scan the customer’s code</button>
           <button className="quiet" onClick={() => setMode('claim')}>I’ve arrived, but no code</button>
         </>}
         {mode === 'scan' && <>
@@ -80,7 +88,7 @@ export default function Rider({ params }: { params: Promise<{ id: string }> }) {
           </form>
         )}
         {mode === 'claim' && <div className="ask">
-          <p>We save the time now and ask the customer. They have 5 order minutes to answer.</p>
+          <p>We save the time now and ask the customer. They have 5 minutes to answer, and no answer counts as yes.</p>
           <label className="check"><input type="checkbox" checked={shareLocation} onChange={(event) => setShareLocation(event.target.checked)} />
             <span>Share my location with the customer<br /><small>Optional. Deleted once this is settled.</small></span></label>
           <div className="pair"><button disabled={busy} onClick={claim}>I’ve arrived</button>

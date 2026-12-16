@@ -44,6 +44,7 @@ export default function CustomerOrder({ params }: { params: Promise<{ id: string
         <Problem text={error} />
         <section className="stack">
           <h2>Show this code when your food arrives</h2>
+          <p>It tells us you have your food and stops the clock. Don’t share it before then.</p>
           <Qr text={order.code!} label="Arrival code" />
           <p className="code">{order.code!.slice(0, 5)} {order.code!.slice(5)}</p>
         </section>

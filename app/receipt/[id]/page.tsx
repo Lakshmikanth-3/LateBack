@@ -1,19 +1,25 @@
 'use client';
-import { use } from 'react';
+import Link from 'next/link';
+import { use, useEffect, useState } from 'react';
 import { useOrder } from '@/components/client.ts';
+import { useDemo } from '@/components/demo.tsx';
 import { Shell, Stubs, Waiting, clockTime, minutes } from '@/components/ui.tsx';
 import { formatCkb } from '@/lib/money.ts';
 import type { Receipt } from '@/lib/orders.ts';
 
+const orderPage = { restaurant: 'shop', customer: 'order', rider: 'rider' };
 const states = { open: 'Not held', held: 'Held', returned: 'Returned to customer', paid: 'Paid to restaurant', failed: 'Never taken' };
 const confirmedBy = { code: 'Confirmed by code', customer: 'Confirmed by customer', rider: 'Confirmed by rider' };
 const cancelled = { cutoff: 'Did not arrive in time', restaurant: 'Cancelled by restaurant', payment_failed: 'Payment could not be held' };
 
 export default function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { order, linkError, offline } = useOrder<Receipt>(use(params).id, '/receipt');
+  const demo = useDemo(order?.id ?? '-');
+  const [token, setToken] = useState('');
+  useEffect(() => setToken(window.location.hash), []);
   if (!order || linkError) return <Waiting linkError={linkError} offline={offline} />;
   return (
-    <Shell order={order} offline={offline}>
+    <Shell order={order} offline={offline} title={`Receipt: ${order.item}`}>
       <h1>Receipt</h1>
       <p>{order.item} from {order.restaurant}</p>
       <dl className="sums">
@@ -43,6 +49,10 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
           ))}
         </ul>
       </details>
+      <Link className="button quiet" href={`/${orderPage[order.role]}/${order.id}${token}`}>Back to the order</Link>
+      {demo
+        ? <Link className="button" href="/">Try another order</Link>
+        : order.role === 'restaurant' && <Link className="button quiet" href="/new">Create another order</Link>}
     </Shell>
   );
 }
