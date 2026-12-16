@@ -2,8 +2,8 @@
 
 ## Before recording
 
-- `npm run fiber -- status`: the channel says `ChannelReady` and the customer can pay at least 100 CKB. If not, close any open orders and run `npm run fiber -- rebalance 80`. Send back less than the seller side holds, which `status` also shows.
-- The page footer says "Test money on a test network". If it says "Simulated payments", stop and fix `FIBER_MODE`.
+- `npm run fiber -- status`: the channel says `ChannelReady` and the customer can pay at least 100 CKB. The worker refills it when no order is open. To do it by hand, run `npm run fiber -- rebalance 80`, and send back less than the seller holds.
+- The footer on order pages says "Real payments on Fiber testnet".
 - Do one full practice run.
 - On `/new`, choose **Home repair**, change the time to 4 minutes and turn **Fast demo** on. The job is late about 12 seconds after the payment is held.
 - Use the black bar to switch between **Seller**, **Customer** and **Staff** in one tab. Private links show in the address bar, so hide it.

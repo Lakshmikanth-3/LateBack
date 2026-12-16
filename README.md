@@ -18,11 +18,11 @@ npm start          # terminal 1: http://localhost:3000
 npm run worker     # terminal 2: the clock; nothing moves without it
 ```
 
-Tests: `npm test`. With the app and worker running, `npm run e2e` runs an on-time order, a late order and a 7-day promise through the real API.
+Every payment is a real payment on Fiber testnet, so set up the two nodes below before creating an order.
 
-This starts with **simulated** payments, and every screen says so.
+Tests: `npm test`. They use a pretend Fiber node from `tests/`, which the app itself never loads. With the app, worker and nodes running, `npm run e2e` runs an on-time order, a late order and a 7-day promise through the real API and checks that the seller's channel balance rose by exactly the amount paid.
 
-## Use real Fiber testnet payments
+## Set up Fiber testnet
 
 ```
 npm run fiber -- init      # downloads fnn v0.10.1, creates two wallets, prints their addresses
@@ -33,18 +33,17 @@ npm run fiber -- channel   # opens a 500 CKB channel once the wallets are funded
 
 1. Fund both addresses at https://faucet.nervos.org: at least 600 CKB for the customer and 200 CKB for the seller.
 2. Run `channel`. It opens the channel and proves it with a 0.01 CKB payment.
-3. Set `FIBER_MODE=testnet` in `.env`, then restart the web app and the worker.
-4. Run `npm run e2e`. On testnet it also checks that the seller's channel balance rose by exactly the amount paid.
+3. Run `npm run e2e`.
 
-Orders move money one way. When the customer node runs low, send some back: `npm run fiber -- rebalance 200`.
+Orders move money one way. When the demo customer has less than 110 CKB and no order is open, the worker makes the seller node pay it back over Fiber. To do it by hand: `npm run fiber -- rebalance 200`.
 
 ## What is real
 
 | Part | Status |
 |---|---|
-| Order rules, worker recovery, codes, receipts | Built. T1 to T9 pass against simulated payments |
+| Order rules, worker recovery, codes, receipts | Built. T1 to T9 pass against the pretend node in `tests/` |
 | Fiber connection | Built for fnn v0.10.1. Two real nodes with a direct 500 CKB testnet channel |
-| Holding, returning and paying real testnet CKB | Real. On 16 December 2026 (UTC), `npm run e2e` passed on testnet with one on-time order (10 CKB paid) and one order 5 minutes late (0.5 CKB returned, 9.5 CKB paid). The seller's channel balance rose by exactly the amount paid both times. An order that never arrived also returned all 50 CKB at the cutoff. An order the customer disputed (the button now says "Not yet") also passed (6 minutes late, 0.6 CKB returned, 9.4 CKB paid). A promise 168 hours ahead was also held and then confirmed early. No testnet order has run for hours in real time. Worker restarts are tested only with simulated payments |
+| Holding, returning and paying real testnet CKB | Real. On 16 December 2026 (UTC), `npm run e2e` passed on testnet with one on-time order (10 CKB paid) and one order 5 minutes late (0.5 CKB returned, 9.5 CKB paid). The seller's channel balance rose by exactly the amount paid both times. An order that never arrived also returned all 50 CKB at the cutoff. An order the customer disputed (the button now says "Not yet") also passed (6 minutes late, 0.6 CKB returned, 9.4 CKB paid). A promise 168 hours ahead was also held and then confirmed early. No testnet order has run for hours in real time. Worker restarts are tested only with the pretend node |
 | Code scan | Works in Chrome with a fake camera feed showing the code. Not yet tried on a real phone |
 | Customer wallet | A demo node run by the team |
 | Businesses and jobs | Sample data. The seller types its own business name, and nobody checks it |
@@ -55,7 +54,7 @@ Orders move money one way. When the customer node runs low, send some back: `npm
 - `lib/rules.ts`: the time rules as pure functions.
 - `lib/orders.ts`: each action works out what is due from saved times and records "pay" or "return" for each part in one transaction. A database trigger stops that decision ever changing.
 - `lib/reconcile.ts`: the worker carries out the decisions. It reads the invoice before every action, so a restart or a lost reply never repeats one.
-- `lib/fiber/`: the real and simulated Fiber connections, behind one interface.
+- `lib/fiber/`: the connection to the two Fiber nodes.
 
 ## Fiber limits checked (v0.10.1)
 
@@ -81,8 +80,8 @@ Orders move money one way. When the customer node runs low, send some back: `npm
 
 ## Hosting
 
-**Vercel, simulated payments.** Set `LATEBACK_SECRET` (64 hex characters) and connect a Postgres database that provides `DATABASE_URL`. There is no worker in this mode: `lib/hosted.ts` keeps each order as a snapshot and catches up from the saved times on every request, with the same rules and the same reconcile step. Vercel cannot run the Fiber nodes, so this mode refuses testnet payments.
+The app needs one always-on machine with a lasting disk, because the Fiber nodes must stay online and keep their channel. `npm run host` runs the nodes, the web app and the worker together, and the `Dockerfile` does the same in one container (the container has not been tried yet).
 
-**One container, simulated payments.** `npm run host` runs the web app and worker together, and the `Dockerfile` does the same in one container. On Render, choose New > Blueprint and pick this repository; `render.yaml` has the settings. The free plan sleeps when nobody visits and loses its orders when it restarts, so open the site a minute before showing it.
-
-**Real Fiber testnet payments.** Use one always-on machine for the web app, the worker and both nodes. Expose only port 3000, behind HTTPS; phones block the camera without it. Never expose ports 8227 or 8237. Back up `.env` and `fiber/`.
+- Copy `.env`, `fiber/` and `data/` to the machine, and stop the old copy first. Running the same wallets in two places can lose the channel's money.
+- Expose only port 3000, behind HTTPS; phones block the camera without it. Never expose ports 8227 or 8237.
+- Vercel can serve the pages but cannot run Fiber nodes. Set `BACKEND_URL` there to the machine's HTTPS address, and `/api` requests go to it.

@@ -14,7 +14,7 @@ TODO: team name, members and roles
 
 ## Links
 
-- Hosted product: https://lateback.vercel.app (simulated payments; the video shows real Fiber testnet payments)
+- Hosted product: https://lateback.vercel.app
 - Video: TODO
 - Code access for judges: TODO (if the repository is private, invite the judges)
 
@@ -77,13 +77,13 @@ Each order is 21 separate **hold invoices**: 1 main payment and 20 late pieces.
 - **Fiber:** two `fnn` v0.10.1 testnet nodes with a direct channel.
 - **Secrets:** encrypted in storage and never sent to a browser.
 
-## What works, and what is simulated
+## What works, and what is sample data
 
 | Part | Status |
 |---|---|
 | Holding, returning and paying test CKB | Real, on Fiber testnet |
 | On-time order, late order, disputed claim, full return | Real, run on testnet on 16 December 2026 (UTC) |
-| Worker restart during an order | Automated test with simulated payments only |
+| Worker restart during an order | Automated test with a pretend Fiber node only |
 | Customer wallet | A demo node run by the team |
 | Businesses and jobs | Sample data |
 | Time | Real minutes or hours, or a fast demo mode labelled on screen |
