@@ -80,7 +80,7 @@ Orders move money one way. When the demo customer has less than 110 CKB and no o
 
 ## Hosting
 
-Live at https://lateback-pay.centralindia.cloudapp.azure.com, on one small Linux server. Three systemd services run the nodes, the web app and the worker, and Caddy provides HTTPS.
+Live at https://lateback.centralindia.cloudapp.azure.com, on one small Linux server. Three systemd services run the nodes, the web app and the worker, and Caddy provides HTTPS.
 
 The app needs one always-on machine with a lasting disk, because the Fiber nodes must stay online and keep their channel. `npm run host` runs the nodes, the web app and the worker together, and the `Dockerfile` does the same in one container (the container has not been tried yet).
 
