@@ -129,8 +129,7 @@ export function LiveStatus({ order, now }: { order: OrderView; now: number }) {
 }
 
 export function Finished({ order }: { order: OrderView }) {
-  const [token, setToken] = useState('');
-  useEffect(() => setToken(window.location.hash), []);
+  const token = window.location.hash; // only ever shown after the order loads, so always in the browser
   const delivered = order.state === 'Delivered';
   const why = order.endReason === 'payment_failed' ? 'The payment could not be held, so the order did not start.'
     : order.endReason === 'seller' ? 'The seller cancelled the order.' : 'It wasn’t done in time, so all the money went back.';

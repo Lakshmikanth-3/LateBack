@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { use, useEffect, useState } from 'react';
+import { use } from 'react';
 import { useOrder } from '@/components/client.ts';
 import { useDemo } from '@/components/demo.tsx';
 import { Shell, Stubs, Waiting, clockTime, units } from '@/components/ui.tsx';
@@ -15,9 +15,8 @@ const cancelled = { cutoff: 'Not done in time', seller: 'Cancelled by seller', p
 export default function ReceiptPage({ params }: { params: Promise<{ id: string }> }) {
   const { order, linkError, offline } = useOrder<Receipt>(use(params).id, '/receipt');
   const demo = useDemo(order?.id ?? '-');
-  const [token, setToken] = useState('');
-  useEffect(() => setToken(window.location.hash), []);
   if (!order || linkError) return <Waiting linkError={linkError} offline={offline} />;
+  const token = window.location.hash; // the order has loaded, so this is the browser
   return (
     <Shell order={order} offline={offline} title={`Receipt: ${order.item}`}>
       <h1>Receipt</h1>
