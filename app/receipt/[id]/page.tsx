@@ -36,7 +36,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
       {order.endReason !== 'payment_failed' && <Stubs order={order} />}
       <details>
         <summary>Payment proof</summary>
-        <p>Each part was its own hold invoice on Fiber testnet. Status is what the two nodes reported.</p>
+        <p>Each part was its own hold invoice on Fiber testnet. Status is what the two nodes reported. For a returned part, “Cancelled” and “failed” are correct: the payment was called off, so the money stayed with the customer.</p>
         <ul className="proof">
           {order.parts.map((part) => (
             <li key={part.hash}>
