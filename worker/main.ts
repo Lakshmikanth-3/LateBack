@@ -8,7 +8,7 @@ import { pendingOrders, reconcile } from '../lib/reconcile.ts';
 
 void config.secret; // fail at once if setup was skipped
 const db = openDb();
-const fiber = config.fiberMode === 'testnet' ? new RpcFiber(config.customerRpc, config.restaurantRpc) : new SimulatedFiber(db);
+const fiber = config.fiberMode === 'testnet' ? new RpcFiber(config.customerRpc, config.sellerRpc) : new SimulatedFiber(db);
 const context = { db, fiber, worker: randomUUID(), now: Date.now };
 let running = true;
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => { running = false; });

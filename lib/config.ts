@@ -20,8 +20,7 @@ export const config = {
   dbPath: process.env.LATEBACK_DB ?? 'data/lateback.db',
   fiberMode: (process.env.FIBER_MODE === 'testnet' ? 'testnet' : 'simulated') as FiberMode,
   customerRpc: process.env.FIBER_CUSTOMER_RPC ?? 'http://127.0.0.1:8227',
-  restaurantRpc: process.env.FIBER_RESTAURANT_RPC ?? 'http://127.0.0.1:8237',
-  restaurantName: process.env.RESTAURANT_NAME ?? 'Sample Kitchen',
+  sellerRpc: process.env.FIBER_SELLER_RPC ?? 'http://127.0.0.1:8237',
   fastMinuteMs: int('FAST_MINUTE_MS', 3000),
   maxPriceCkb: int('MAX_PRICE_CKB', 100),
   // Fiber allows 125 payments in flight per channel; 5 orders x 21 parts = 105.

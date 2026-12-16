@@ -2,7 +2,8 @@ import { config } from './config.ts';
 import { getOrder, getParts, logEvent, transaction } from './db.ts';
 import type { Db, Order } from './db.ts';
 import { SHANNONS, splitGuarantee } from './money.ts';
-import { ANSWER_MINUTES, CUTOFF_MINUTES, PIECES, judge, lateMinutes } from './rules.ts';
+import { ANSWER_MINUTES, CUTOFF_MINUTES, MAX_PROMISE, PIECES, UNIT_MS, judge, lateMinutes } from './rules.ts';
+import type { Unit } from './rules.ts';
 import { arrivalCode, newOrderId, newPreimage, roleToken, same } from './secrets.ts';
 import type { Role } from './secrets.ts';
 
@@ -20,23 +21,27 @@ const MAX_CODE_ATTEMPTS = 10;
 const MAX_CLAIMS = 3;
 const RUNNING = ['Active', 'Late', 'ArrivalClaimed'];
 
-export type NewOrder = { item: string; total: number; guarantee: number; promiseMinutes: number; fast: boolean };
+/** `promiseMinutes` is counted in `unit`s, so it means hours when the unit is hours. */
+export type NewOrder = { seller: string; unit: Unit; item: string; total: number; guarantee: number; promiseMinutes: number; fast: boolean };
 
 export function createOrder(db: Db, input: NewOrder, now = Date.now()) {
   const item = typeof input.item === 'string' ? input.item.trim() : '';
-  if (!item || item.length > 80) throw new ApiError(400, 'Enter what is being delivered, up to 80 characters.');
+  if (!item || item.length > 80) throw new ApiError(400, 'Enter what you are promising, up to 80 characters.');
+  const seller = typeof input.seller === 'string' ? input.seller.trim() : '';
+  if (!seller || seller.length > 60) throw new ApiError(400, 'Enter your business name, up to 60 characters.');
+  if (input.unit !== 'minute' && input.unit !== 'hour') throw new ApiError(400, 'Choose minutes or hours.');
   if (!Number.isSafeInteger(input.total) || input.total <= 0) throw new ApiError(400, 'Enter a valid price.');
   if (input.total > config.maxPriceCkb * SHANNONS) throw new ApiError(400, `The price can be at most ${config.maxPriceCkb} CKB.`);
   if (!Number.isSafeInteger(input.guarantee) || input.guarantee < PIECES) throw new ApiError(400, 'Enter a valid late guarantee.');
   if (input.guarantee >= input.total) throw new ApiError(400, 'The late guarantee must be less than the price.');
-  if (!Number.isSafeInteger(input.promiseMinutes) || input.promiseMinutes < 1 || input.promiseMinutes > 180) {
-    throw new ApiError(400, 'The promised time must be between 1 and 180 minutes.');
+  if (!Number.isSafeInteger(input.promiseMinutes) || input.promiseMinutes < 1 || input.promiseMinutes > MAX_PROMISE[input.unit]) {
+    throw new ApiError(400, `The promised time must be between 1 and ${MAX_PROMISE[input.unit]} ${input.unit}s.`);
   }
   const id = newOrderId();
   transaction(db, () => {
-    db.prepare(`INSERT INTO orders (id, item, total, guarantee, promise_minutes, minute_ms, fiber_mode, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(id, item, input.total, input.guarantee, input.promiseMinutes, input.fast ? config.fastMinuteMs : 60_000, config.fiberMode, now);
+    db.prepare(`INSERT INTO orders (id, seller, unit, item, total, guarantee, promise_minutes, minute_ms, fiber_mode, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, seller, input.unit, item, input.total, input.guarantee, input.promiseMinutes, input.fast ? config.fastMinuteMs : UNIT_MS[input.unit], config.fiberMode, now);
     const amounts = [input.total - input.guarantee, ...splitGuarantee(input.guarantee, PIECES)];
     const insert = db.prepare('INSERT INTO parts (order_id, type, position, amount, payment_hash, encrypted_preimage) VALUES (?, ?, ?, ?, ?, ?)');
     amounts.forEach((amount, position) => {
@@ -49,13 +54,13 @@ export function createOrder(db: Db, input: NewOrder, now = Date.now()) {
 }
 
 const links = (id: string) => ({
-  restaurant: `/shop/${id}#${roleToken(id, 'restaurant')}`,
+  seller: `/seller/${id}#${roleToken(id, 'seller')}`,
   customer: `/order/${id}#${roleToken(id, 'customer')}`,
-  rider: `/rider/${id}#${roleToken(id, 'rider')}`,
+  staff: `/staff/${id}#${roleToken(id, 'staff')}`,
 });
 
 export function authorize(id: string, token: string): Role {
-  for (const role of ['restaurant', 'customer', 'rider'] as const) if (same(token, roleToken(id, role))) return role;
+  for (const role of ['seller', 'customer', 'staff'] as const) if (same(token, roleToken(id, role))) return role;
   throw new ApiError(404, 'This link is not valid.');
 }
 
@@ -74,7 +79,7 @@ const returnPieces = (db: Db, id: string, count: number) =>
 const decideRest = (db: Db, id: string, intent: 'return' | 'pay') =>
   db.prepare('UPDATE parts SET intent = ? WHERE order_id = ? AND intent IS NULL').run(intent, id);
 
-function deliver(db: Db, order: Order, arrivalAt: number, method: 'code' | 'customer' | 'rider', now: number) {
+function deliver(db: Db, order: Order, arrivalAt: number, method: 'code' | 'customer' | 'staff', now: number) {
   returnPieces(db, order.id, lateMinutes(order.promised_at!, arrivalAt, order.minute_ms));
   decideRest(db, order.id, 'pay');
   db.prepare(`UPDATE orders SET state = 'Delivered', arrival_at = ?, arrival_method = ?, claim_location = NULL WHERE id = ?`)
@@ -82,7 +87,7 @@ function deliver(db: Db, order: Order, arrivalAt: number, method: 'code' | 'cust
   logEvent(db, order.id, 'delivered', now, { method });
 }
 
-function cancelAll(db: Db, order: Order, reason: 'cutoff' | 'restaurant' | 'payment_failed', now: number) {
+function cancelAll(db: Db, order: Order, reason: 'cutoff' | 'seller' | 'payment_failed', now: number) {
   decideRest(db, order.id, 'return');
   db.prepare(`UPDATE orders SET state = 'Cancelled', end_reason = ?, claim_location = NULL WHERE id = ?`).run(reason, order.id);
   logEvent(db, order.id, 'cancelled', now, { reason });
@@ -99,7 +104,7 @@ export function advance(db: Db, id: string, at: number): { order: Order; now: nu
     claimAt: claimed ? order.claim_at : null, answerBy: claimed ? order.answer_by : null,
   }, now);
   db.prepare('UPDATE orders SET clock_at = ? WHERE id = ?').run(now, id);
-  if (verdict.kind === 'delivered') deliver(db, order, verdict.arrivalAt, 'rider', now);
+  if (verdict.kind === 'delivered') deliver(db, order, verdict.arrivalAt, 'staff', now);
   else if (verdict.kind === 'cutoff') cancelAll(db, order, 'cutoff', now);
   else {
     returnPieces(db, id, verdict.pieces);
@@ -126,7 +131,7 @@ export function startPayment(db: Db, id: string, at = Date.now()) {
     if (order.fiber_mode !== config.fiberMode) throw new ApiError(409, 'This order was made in a different payment mode. Create a new one.');
     const { open } = db.prepare(`SELECT COUNT(*) AS open FROM orders WHERE state IN ('Holding','Active','Late','ArrivalClaimed')
       OR EXISTS (SELECT 1 FROM parts WHERE order_id = orders.id AND intent IS NOT NULL AND parts.state IN ('open','held'))`).get() as { open: number };
-    if (open >= config.maxOpenOrders) throw new ApiError(503, 'The kitchen is full right now and nothing was charged. Try again in a few minutes.');
+    if (open >= config.maxOpenOrders) throw new ApiError(503, 'Too many orders are open right now, so nothing was charged. Try again in a few minutes.');
     const longest = (order.promise_minutes + CUTOFF_MINUTES + ANSWER_MINUTES) * order.minute_ms;
     db.prepare(`UPDATE orders SET state = 'Holding', hold_deadline = ?, hold_expires_at = ? WHERE id = ?`)
       .run(now + HOLD_TIMEOUT_MS, now + HOLD_TIMEOUT_MS + longest + EXPIRY_MARGIN_MS, id);
@@ -159,14 +164,14 @@ export function confirmArrival(db: Db, id: string, code: unknown, at = Date.now(
   change(db, id, at, (order, now) => {
     const matches = same(String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''), arrivalCode(id));
     if (order.state === 'Delivered' && matches) return; // a second scan changes nothing
-    if (!RUNNING.includes(order.state)) throw new ApiError(409, 'This order is not waiting for a delivery.');
-    if (order.code_attempts >= MAX_CODE_ATTEMPTS) throw new ApiError(429, 'Too many wrong codes. Use "I\'ve arrived, but no code" instead.');
+    if (!RUNNING.includes(order.state)) throw new ApiError(409, 'This order is not running.');
+    if (order.code_attempts >= MAX_CODE_ATTEMPTS) throw new ApiError(429, 'Too many wrong codes. Use "It\'s done, but no code" instead.');
     if (!matches) {
       db.prepare('UPDATE orders SET code_attempts = code_attempts + 1 WHERE id = ?').run(id);
       triesLeft = MAX_CODE_ATTEMPTS - order.code_attempts - 1;
       return;
     }
-    // Showing the code after "I've arrived" agrees with the saved time.
+    // Showing the code after "It's done" agrees with the saved time.
     deliver(db, order, order.state === 'ArrivalClaimed' ? order.claim_at! : now, 'code', now);
   });
   if (triesLeft !== null) throw new ApiError(400, `That code is not right. Tries left: ${triesLeft}.`);
@@ -175,8 +180,8 @@ export function confirmArrival(db: Db, id: string, code: unknown, at = Date.now(
 export function claimArrival(db: Db, id: string, location: unknown, at = Date.now()) {
   change(db, id, at, (order, now) => {
     if (order.state === 'ArrivalClaimed') return;
-    if (order.state !== 'Active' && order.state !== 'Late') throw new ApiError(409, 'This order is not waiting for a delivery.');
-    if (order.claims >= MAX_CLAIMS) throw new ApiError(429, 'The customer has said "Not here" 3 times. Ask them for the code.');
+    if (order.state !== 'Active' && order.state !== 'Late') throw new ApiError(409, 'This order is not running.');
+    if (order.claims >= MAX_CLAIMS) throw new ApiError(429, 'The customer has said "Not yet" 3 times. Ask them for the code.');
     const { lat, lon } = (location ?? {}) as { lat?: unknown; lon?: unknown };
     const place = typeof lat === 'number' && typeof lon === 'number' && Math.abs(lat) <= 90 && Math.abs(lon) <= 180
       ? JSON.stringify({ lat, lon }) : null;
@@ -197,11 +202,11 @@ export function respondToClaim(db: Db, id: string, here: boolean, at = Date.now(
   });
 }
 
-export function cancelByRestaurant(db: Db, id: string, at = Date.now()) {
+export function cancelBySeller(db: Db, id: string, at = Date.now()) {
   change(db, id, at, (order, now) => {
     if (order.state === 'Cancelled') return;
     if (order.state !== 'Active' && order.state !== 'Late') throw new ApiError(409, 'This order cannot be cancelled now.');
-    cancelAll(db, order, 'restaurant', now);
+    cancelAll(db, order, 'seller', now);
   });
 }
 
@@ -215,9 +220,9 @@ export function viewOrder(db: Db, id: string, role: Role, now = Date.now()) {
   const claimed = order.state === 'ArrivalClaimed';
   const clockStopsAt = order.arrival_at ?? (claimed ? order.claim_at! : order.state === 'Cancelled' ? order.clock_at : now);
   return {
-    id, role, now, item: order.item, restaurant: config.restaurantName, state: order.state, endReason: order.end_reason,
+    id, role, now, item: order.item, seller: order.seller, unit: order.unit, state: order.state, endReason: order.end_reason,
     total: order.total, guarantee: order.guarantee, promiseMinutes: order.promise_minutes, minuteMs: order.minute_ms,
-    simulated: order.fiber_mode === 'simulated', fast: order.minute_ms !== 60_000,
+    simulated: order.fiber_mode === 'simulated', fast: order.minute_ms !== UNIT_MS[order.unit],
     promisedAt: order.promised_at, cutoffAt: order.cutoff_at, arrivalAt: order.arrival_at, arrivalMethod: order.arrival_method,
     answerBy: claimed ? order.answer_by : null,
     claimLocation: role === 'customer' && order.claim_location ? (JSON.parse(order.claim_location) as { lat: number; lon: number }) : null,
@@ -228,8 +233,8 @@ export function viewOrder(db: Db, id: string, role: Role, now = Date.now()) {
     paid: sum(parts.filter((part) => part.state === 'paid')),
     finished: parts.every((part) => ['returned', 'paid', 'failed'].includes(part.state)),
     code: role === 'customer' && RUNNING.includes(order.state) ? arrivalCode(id) : null,
-    links: role === 'restaurant' ? links(id) : null,
-    score: onTimeScore(db),
+    links: role === 'seller' ? links(id) : null,
+    score: onTimeScore(db, order.seller),
   };
 }
 export type OrderView = ReturnType<typeof viewOrder>;
@@ -247,9 +252,9 @@ export function receipt(db: Db, id: string, role: Role, now = Date.now()) {
 }
 export type Receipt = ReturnType<typeof receipt>;
 
-/** Finished orders in the current payment mode. Cancelling after the promised time counts as missed. */
-export function onTimeScore(db: Db) {
+/** This seller's finished orders in the current payment mode. Cancelling after the promised time counts as missed. */
+export function onTimeScore(db: Db, seller: string) {
   return { ...db.prepare(`SELECT COUNT(*) AS orders, COALESCE(SUM(state = 'Delivered' AND arrival_at < promised_at + minute_ms), 0) AS onTime
-    FROM orders WHERE fiber_mode = ? AND (state = 'Delivered' OR (state = 'Cancelled' AND clock_at > promised_at))`)
-    .get(config.fiberMode) } as { orders: number; onTime: number };
+    FROM orders WHERE fiber_mode = ? AND seller = ? AND (state = 'Delivered' OR (state = 'Cancelled' AND clock_at > promised_at))`)
+    .get(config.fiberMode, seller) } as { orders: number; onTime: number };
 }

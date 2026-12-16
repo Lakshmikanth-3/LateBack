@@ -3,13 +3,14 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { config } from './config.ts';
 import type { FiberMode } from './config.ts';
+import type { Unit } from './rules.ts';
 
 export type Db = DatabaseSync;
 export type OrderState = 'Created' | 'Holding' | 'Active' | 'Late' | 'ArrivalClaimed' | 'Delivered' | 'Cancelled';
 export type PartState = 'open' | 'held' | 'returned' | 'paid' | 'failed';
 
 export type Order = {
-  id: string; item: string; total: number; guarantee: number;
+  id: string; seller: string; unit: Unit; item: string; total: number; guarantee: number;
   promise_minutes: number; minute_ms: number; fiber_mode: FiberMode;
   state: OrderState; end_reason: string | null;
   created_at: number; hold_deadline: number | null; hold_expires_at: number | null;
@@ -34,7 +35,8 @@ CREATE TABLE IF NOT EXISTS orders (
   promised_at INTEGER, cutoff_at INTEGER, arrival_at INTEGER, arrival_method TEXT,
   claim_at INTEGER, answer_by INTEGER, claims INTEGER NOT NULL DEFAULT 0, claim_location TEXT,
   code_attempts INTEGER NOT NULL DEFAULT 0, clock_at INTEGER NOT NULL DEFAULT 0,
-  lease_by TEXT, lease_until INTEGER NOT NULL DEFAULT 0
+  lease_by TEXT, lease_until INTEGER NOT NULL DEFAULT 0,
+  seller TEXT NOT NULL DEFAULT 'Sample Kitchen', unit TEXT NOT NULL DEFAULT 'minute' CHECK (unit IN ('minute','hour'))
 ) STRICT;
 CREATE TABLE IF NOT EXISTS parts (
   id INTEGER PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id),
@@ -64,7 +66,20 @@ export function openDb(path = config.dbPath): Db {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA busy_timeout = 5000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   db.exec(schema);
+  upgrade(db);
   return db;
+}
+
+/** Brings a database from the first release up to date. Does nothing on a new one. */
+function upgrade(db: Db) {
+  transaction(db, () => {
+    const columns = (db.prepare('PRAGMA table_info(orders)').all() as { name: string }[]).map((column) => column.name);
+    if (columns.includes('unit')) return;
+    db.exec(`ALTER TABLE orders ADD COLUMN seller TEXT NOT NULL DEFAULT 'Sample Kitchen';
+      ALTER TABLE orders ADD COLUMN unit TEXT NOT NULL DEFAULT 'minute' CHECK (unit IN ('minute','hour'));
+      UPDATE orders SET end_reason = 'seller' WHERE end_reason = 'restaurant';
+      UPDATE orders SET arrival_method = 'staff' WHERE arrival_method = 'rider';`);
+  });
 }
 
 /** Takes SQLite's single write lock first, so only one process can change an order at a time. */

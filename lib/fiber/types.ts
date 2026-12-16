@@ -2,7 +2,7 @@ export type InvoiceStatus = 'Open' | 'Received' | 'Paid' | 'Cancelled' | 'Expire
 export type PaymentStatus = 'pending' | 'succeeded' | 'failed';
 export type NewHold = { hash: string; amount: number; expirySeconds: number; description: string };
 
-/** The only Fiber actions LateBack needs. The restaurant node owns invoices; the customer node pays. */
+/** The only Fiber actions LateBack needs. The seller node owns invoices; the customer node pays. */
 export interface Fiber {
   createHold(hold: NewHold): Promise<void>;
   invoice(hash: string): Promise<InvoiceStatus | null>;

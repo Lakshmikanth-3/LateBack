@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 
 process.env.LATEBACK_SECRET = 'ab'.repeat(32);
@@ -18,7 +22,7 @@ function setup(sabotage: (fiber: InstanceType<typeof SimulatedFiber>) => void = 
   const clock = { now: 1_800_000_000_000 };
   const fiber = new SimulatedFiber(db, () => clock.now);
   sabotage(fiber);
-  const { id } = orders.createOrder(db, { item: 'Biryani', total: 500 * CKB / 10, guarantee: 100 * CKB / 10, promiseMinutes: 30, fast: false }, clock.now);
+  const { id } = orders.createOrder(db, { seller: 'Test Repairs', unit: 'minute', item: 'Boiler repair', total: 500 * CKB / 10, guarantee: 100 * CKB / 10, promiseMinutes: 30, fast: false }, clock.now);
   const context = (worker = 'w1') => ({ db, fiber, worker, now: () => clock.now });
   const tick = async (worker?: string) => { for (const each of pendingOrders(db, 'simulated')) await reconcile(context(worker), each); };
   const start = async () => {
@@ -45,7 +49,7 @@ function setup(sabotage: (fiber: InstanceType<typeof SimulatedFiber>) => void = 
   return { db, clock, fiber, id, tick, start, totals, settled, code: arrivalCode(id) };
 }
 
-test('T1 arrive early: restaurant gets 100%', async () => {
+test('T1 arrive early: seller gets 100%', async () => {
   const s = setup();
   s.clock.now = (await s.start()) - 5 * MIN;
   orders.confirmArrival(s.db, s.id, s.code, s.clock.now);
@@ -78,7 +82,7 @@ test('arriving exactly at the cutoff still counts; one ms later does not', async
   await s.settled(10);
   const late = setup();
   late.clock.now = (await late.start()) + 60 * MIN + 1;
-  assert.throws(() => orders.confirmArrival(late.db, late.id, late.code, late.clock.now), /not waiting/);
+  assert.throws(() => orders.confirmArrival(late.db, late.id, late.code, late.clock.now), /not running/);
 });
 
 test('T4 never arrive: everything returned at the cutoff', async () => {
@@ -164,7 +168,7 @@ test('T7 scanning twice changes nothing; wrong codes are limited', async () => {
   assert.throws(() => orders.confirmArrival(guess.db, guess.id, guess.code, guess.clock.now), /Too many/);
 });
 
-test('T8 rider claims, customer disputes: clock resumes and missed pieces return', async () => {
+test('T8 staff claims, customer disputes: clock resumes and missed pieces return', async () => {
   const s = setup();
   const promised = await s.start();
   s.clock.now = promised + 3 * MIN; await s.tick();
@@ -180,7 +184,7 @@ test('T8 rider claims, customer disputes: clock resumes and missed pieces return
   await s.settled(3.5);
 });
 
-test('rider claim: "yes" and silence both use the saved time, even across the cutoff', async () => {
+test('staff claim: "yes" and silence both use the saved time, even across the cutoff', async () => {
   for (const answer of [true, null]) {
     const s = setup();
     const promised = await s.start();
@@ -190,7 +194,7 @@ test('rider claim: "yes" and silence both use the saved time, even across the cu
     if (answer) orders.respondToClaim(s.db, s.id, true, s.clock.now);
     await s.tick();
     const order = getOrder(s.db, s.id)!;
-    assert.deepEqual([order.arrival_at, order.arrival_method], [promised + 58 * MIN, answer ? 'customer' : 'rider']);
+    assert.deepEqual([order.arrival_at, order.arrival_method], [promised + 58 * MIN, answer ? 'customer' : 'staff']);
     await s.settled(10);
   }
 });
@@ -218,10 +222,10 @@ test('a decision can never be reversed', async () => {
   assert.throws(() => s.db.exec(`UPDATE parts SET intent = 'pay' WHERE position = 1`), /intent is final/);
 });
 
-test('restaurant cancels: everything returns', async () => {
+test('seller cancels: everything returns', async () => {
   const s = setup();
   await s.start();
-  orders.cancelByRestaurant(s.db, s.id, s.clock.now);
+  orders.cancelBySeller(s.db, s.id, s.clock.now);
   await s.tick();
   await s.settled(50);
 });
@@ -239,11 +243,39 @@ test('outage past the hold expiry: money is with the customer and an alert is lo
 test('views never leak secrets, and only the customer sees the code', async () => {
   const s = setup();
   await s.start();
-  for (const role of ['restaurant', 'customer', 'rider'] as const) {
+  for (const role of ['seller', 'customer', 'staff'] as const) {
     const text = JSON.stringify(orders.viewOrder(s.db, s.id, role, s.clock.now));
     assert.equal(text.includes(s.code), role === 'customer');
     for (const part of getParts(s.db, s.id)) assert.ok(!text.includes(part.encrypted_preimage));
   }
+});
+
+test('a promise in hours returns one piece per hour', async () => {
+  const s = setup();
+  const { id } = orders.createOrder(s.db, { seller: 'Test Tailor', unit: 'hour', item: 'Suit', total: 50 * CKB, guarantee: 10 * CKB, promiseMinutes: 72, fast: false }, s.clock.now);
+  orders.startPayment(s.db, id, s.clock.now);
+  await s.tick();
+  const promised = getOrder(s.db, id)!.promised_at!;
+  assert.equal(promised - s.clock.now, 72 * 60 * MIN);
+  s.clock.now = promised + 3 * 60 * MIN + 59 * MIN;
+  orders.confirmArrival(s.db, id, arrivalCode(id), s.clock.now);
+  await s.tick();
+  const view = orders.viewOrder(s.db, id, 'customer', s.clock.now);
+  assert.deepEqual([view.lateMinutes, view.returned / CKB, view.paid / CKB, view.finished], [3, 1.5, 48.5, true]);
+  assert.throws(() => orders.createOrder(s.db, { seller: 'T', unit: 'hour', item: 'Suit', total: 50 * CKB, guarantee: 10 * CKB, promiseMinutes: 169, fast: false }), /168 hours/);
+});
+
+test('a database from the first release is upgraded, and its orders still read correctly', () => {
+  const db = openDb(':memory:');
+  const path = join(mkdtempSync(join(tmpdir(), 'lateback-')), 'old.db');
+  const old = new DatabaseSync(path);
+  const { sql } = db.prepare(`SELECT sql FROM sqlite_master WHERE name = 'orders'`).get() as { sql: string };
+  old.exec(sql.replace(/,\s*seller TEXT[\s\S]*$/, ') STRICT'));
+  old.exec(`INSERT INTO orders (id, item, total, guarantee, promise_minutes, minute_ms, fiber_mode, end_reason, arrival_method, created_at)
+    VALUES ('a', 'Old', 100, 20, 5, 60000, 'testnet', 'restaurant', 'rider', 1)`);
+  old.close();
+  const order = getOrder(openDb(path), 'a')!;
+  assert.deepEqual([order.unit, order.seller, order.end_reason, order.arrival_method], ['minute', 'Sample Kitchen', 'seller', 'staff']);
 });
 
 test('money is exact', () => {

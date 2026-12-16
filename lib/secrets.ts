@@ -1,7 +1,10 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { config } from './config.ts';
 
-export type Role = 'restaurant' | 'customer' | 'rider';
+export type Role = 'seller' | 'customer' | 'staff';
+
+// The names these roles had in the first release. Links already sent out depend on them.
+const tokenNames: Record<Role, string> = { seller: 'restaurant', customer: 'customer', staff: 'rider' };
 
 const mac = (text: string) => createHmac('sha256', config.secret).update(text).digest();
 const encryptionKey = () => mac('lateback:encryption');
@@ -9,7 +12,7 @@ const encryptionKey = () => mac('lateback:encryption');
 export const newOrderId = () => randomBytes(12).toString('base64url');
 
 /** Link tokens and the arrival code are derived from the server secret, so they are never stored. */
-export const roleToken = (orderId: string, role: Role) => mac(`token:${role}:${orderId}`).toString('base64url');
+export const roleToken = (orderId: string, role: Role) => mac(`token:${tokenNames[role]}:${orderId}`).toString('base64url');
 
 export function arrivalCode(orderId: string): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 symbols, no look-alikes

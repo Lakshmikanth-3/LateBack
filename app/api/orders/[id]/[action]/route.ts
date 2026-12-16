@@ -1,13 +1,13 @@
 import { db, readBody, respond, roleFrom } from '@/lib/http.ts';
-import { ApiError, cancelByRestaurant, claimArrival, confirmArrival, receipt, respondToClaim, startPayment, viewOrder } from '@/lib/orders.ts';
+import { ApiError, cancelBySeller, claimArrival, confirmArrival, receipt, respondToClaim, startPayment, viewOrder } from '@/lib/orders.ts';
 import type { Role } from '@/lib/secrets.ts';
 
 type Context = { params: Promise<{ id: string; action: string }> };
 
 const actions: Record<string, { role: Role; run: (id: string, body: Record<string, unknown>) => void }> = {
   pay: { role: 'customer', run: (id) => startPayment(db(), id) },
-  confirm: { role: 'rider', run: (id, body) => confirmArrival(db(), id, body.code) },
-  arrived: { role: 'rider', run: (id, body) => claimArrival(db(), id, body.location) },
+  confirm: { role: 'staff', run: (id, body) => confirmArrival(db(), id, body.code) },
+  arrived: { role: 'staff', run: (id, body) => claimArrival(db(), id, body.location) },
   respond: {
     role: 'customer',
     run: (id, body) => {
@@ -15,7 +15,7 @@ const actions: Record<string, { role: Role; run: (id: string, body: Record<strin
       respondToClaim(db(), id, body.here);
     },
   },
-  cancel: { role: 'restaurant', run: (id) => cancelByRestaurant(db(), id) },
+  cancel: { role: 'seller', run: (id) => cancelBySeller(db(), id) },
 };
 
 export const POST = (request: Request, { params }: Context) => respond(async () => {

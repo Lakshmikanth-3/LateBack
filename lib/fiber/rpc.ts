@@ -4,7 +4,9 @@ import type { Fiber, InvoiceStatus, NewHold, PaymentStatus } from './types.ts';
 const hex = (value: number) => `0x${value.toString(16)}`;
 // The incoming payment must outlive the invoice, so an expired hold is returned off-chain
 // instead of reaching its on-chain deadline. Fiber accepts 160 minutes to 14 days.
-const FINAL_EXPIRY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const MAX_EXPIRY_MS = 14 * 24 * HOUR_MS;
+const paymentExpiry = (invoiceMs: number) => Math.max(24 * HOUR_MS, invoiceMs + 12 * HOUR_MS);
 
 export async function rpc<T>(url: string, method: string, params: unknown[] = []): Promise<T> {
   const response = await fetch(url, {
@@ -31,20 +33,21 @@ async function orNull<T>(call: Promise<T>): Promise<T | null> {
 /** Talks to two real fnn nodes. Written against Fiber v0.10.1. */
 export class RpcFiber implements Fiber {
   readonly customer: string;
-  readonly restaurant: string;
-  constructor(customer: string, restaurant: string) {
+  readonly seller: string;
+  constructor(customer: string, seller: string) {
     this.customer = customer;
-    this.restaurant = restaurant;
+    this.seller = seller;
   }
 
   private readInvoice(hash: string) {
-    return orNull(rpc<{ status: InvoiceStatus; invoice_address: string }>(this.restaurant, 'get_invoice', [{ payment_hash: hash }]));
+    return orNull(rpc<{ status: InvoiceStatus; invoice_address: string }>(this.seller, 'get_invoice', [{ payment_hash: hash }]));
   }
   async createHold({ hash, amount, expirySeconds, description }: NewHold) {
-    if (expirySeconds * 1000 >= FINAL_EXPIRY_MS) throw new FiberRejected('hold is too long');
-    await rpc(this.restaurant, 'new_invoice', [{
+    const finalExpiry = paymentExpiry(expirySeconds * 1000);
+    if (finalExpiry >= MAX_EXPIRY_MS) throw new FiberRejected('hold is too long');
+    await rpc(this.seller, 'new_invoice', [{
       amount: hex(amount), currency: 'Fibt', description, payment_hash: hash,
-      hash_algorithm: 'sha256', expiry: hex(expirySeconds), final_expiry_delta: hex(FINAL_EXPIRY_MS),
+      hash_algorithm: 'sha256', expiry: hex(expirySeconds), final_expiry_delta: hex(finalExpiry),
     }]);
   }
   async invoice(hash: string) { return (await this.readInvoice(hash))?.status ?? null; }
@@ -58,8 +61,8 @@ export class RpcFiber implements Fiber {
     if (!invoice) throw new FiberRejected('invoice not found');
     await rpc(this.customer, 'send_payment', [{ invoice: invoice.invoice_address }]);
   }
-  async cancel(hash: string) { await rpc(this.restaurant, 'cancel_invoice', [{ payment_hash: hash }]); }
+  async cancel(hash: string) { await rpc(this.seller, 'cancel_invoice', [{ payment_hash: hash }]); }
   async settle(hash: string, preimage: string) {
-    await rpc(this.restaurant, 'settle_invoice', [{ payment_hash: hash, payment_preimage: preimage }]);
+    await rpc(this.seller, 'settle_invoice', [{ payment_hash: hash, payment_preimage: preimage }]);
   }
 }

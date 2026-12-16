@@ -1,4 +1,9 @@
 /** The order rules, as pure functions. No clock, database or network in here. */
+export type Unit = 'minute' | 'hour';
+/** Lateness is counted in the unit the promise was made in. "minute" in the names below means one such unit. */
+export const UNIT_MS: Record<Unit, number> = { minute: 60_000, hour: 3_600_000 };
+/** The longest promise. Fiber can hold a payment for 14 days at most. */
+export const MAX_PROMISE: Record<Unit, number> = { minute: 180, hour: 168 };
 export const PIECES = 20;
 export const CUTOFF_MINUTES = 60;
 export const ANSWER_MINUTES = 5;
@@ -23,7 +28,7 @@ export type Clock = {
 export type Verdict =
   | { kind: 'running'; late: boolean; pieces: number }
   | { kind: 'paused'; pieces: number }
-  | { kind: 'delivered'; arrivalAt: number } // nobody answered the rider's claim
+  | { kind: 'delivered'; arrivalAt: number } // nobody answered when staff said it was done
   | { kind: 'cutoff' };
 
 /** What should be true at `now`, worked out from saved times only, so a restart catches up by itself. */
