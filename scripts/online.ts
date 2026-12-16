@@ -22,7 +22,11 @@ const address = await new Promise<string>((found) => {
   });
 });
 console.log(`Tunnel open: ${address}`);
-for (let i = 0; i < 30 && !(await reachable(address)); i++) await sleep(2000);
+// A new tunnel drops some requests in its first minute, so wait for a steady run of good answers.
+for (let i = 0, good = 0; i < 60 && good < 10; i++) {
+  good = (await reachable(address)) ? good + 1 : 0;
+  await sleep(2000);
+}
 
 // Deploys only committed files, so keys, data and private notes never leave this computer.
 const copy = resolve('data/deploy');
@@ -31,9 +35,15 @@ mkdirSync(copy, { recursive: true });
 execFileSync('git', ['archive', '--format=tar', '-o', 'data/deploy.tar', 'HEAD']);
 execFileSync('tar', ['xf', '../deploy.tar'], { cwd: copy });
 const vercel = (args: string) => execSync(`vercel ${args}`, { cwd: copy, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
-vercel(`link --yes --project ${SITE}`);
-vercel(`deploy --prod --yes --build-env BACKEND_URL=${address} --env BACKEND_URL=${address}`);
-
 const site = `https://${SITE}.vercel.app`;
-for (let i = 0; i < 30 && !(await reachable(site)); i++) await sleep(2000);
-console.log(`${site} now uses this computer. Keep this window open.`);
+try {
+  vercel(`link --yes --project ${SITE}`);
+  vercel(`deploy --prod --yes --build-env BACKEND_URL=${address} --env BACKEND_URL=${address}`);
+  for (let i = 0; i < 30 && !(await reachable(site)); i++) await sleep(2000);
+  console.log(`${site} now uses this computer.`);
+} catch (error) {
+  const { stdout, message } = error as Error & { stdout?: Buffer };
+  console.error(`Vercel was not updated: ${/"message": "([^"]*)"/.exec(String(stdout))?.[1] ?? message}`);
+  console.log(`People can still use the app directly at ${address}`);
+}
+console.log('Keep this window open.');
