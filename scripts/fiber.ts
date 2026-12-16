@@ -16,7 +16,7 @@ const exe = join(bin, process.platform === 'win32' ? 'fnn.exe' : 'fnn');
 const CHANNEL_CKB = 500;
 const nodes = {
   customer: { dir: join(root, 'customer'), rpc: config.customerRpc, p2p: 8228 },
-  restaurant: { dir: join(root, 'restaurant'), rpc: config.restaurantRpc, p2p: 8238 },
+  seller: { dir: join(root, 'restaurant'), rpc: config.sellerRpc, p2p: 8238 },
 };
 type Name = keyof typeof nodes;
 const names = Object.keys(nodes) as Name[];
@@ -55,7 +55,7 @@ async function init() {
     }
     console.log(`${name.padEnd(11)} ${readFileSync(addressFile, 'utf8')}`);
   }
-  console.log(`\nFund both at https://faucet.nervos.org (customer: at least ${CHANNEL_CKB + 100} CKB, restaurant: at least 200 CKB).`);
+  console.log(`\nFund both at https://faucet.nervos.org (customer: at least ${CHANNEL_CKB + 100} CKB, seller: at least 200 CKB).`);
 }
 
 function start() {
@@ -72,7 +72,7 @@ function start() {
 
 type Channel = { channel_id: string; state: { state_name: string }; local_balance: string; remote_balance: string; offered_tlc_balance: string };
 const info = (name: Name) => rpc<{ pubkey: string; default_funding_lock_script: { args: string } }>(nodes[name].rpc, 'node_info');
-const channels = async () => (await rpc<{ channels: Channel[] }>(nodes.customer.rpc, 'list_channels', [{ pubkey: (await info('restaurant')).pubkey }])).channels;
+const channels = async () => (await rpc<{ channels: Channel[] }>(nodes.customer.rpc, 'list_channels', [{ pubkey: (await info('seller')).pubkey }])).channels;
 
 async function status() {
   for (const name of names) {
@@ -83,14 +83,14 @@ async function status() {
     console.log(`  node ${await info(name).then((node) => `running, ${node.default_funding_lock_script.args === script.args ? 'uses this wallet' : 'WARNING: USES A DIFFERENT WALLET, do not fund this address'}`, (error: Error) => `not reachable (${error.message})`)}`);
   }
   for (const channel of await channels().catch(() => [])) {
-    console.log(`channel ${channel.state.state_name}: customer can pay ${formatCkb(Number(channel.local_balance))}, restaurant holds ${formatCkb(Number(channel.remote_balance))}, ${formatCkb(Number(channel.offered_tlc_balance))} held for open orders`);
+    console.log(`channel ${channel.state.state_name}: customer can pay ${formatCkb(Number(channel.local_balance))}, seller holds ${formatCkb(Number(channel.remote_balance))}, ${formatCkb(Number(channel.offered_tlc_balance))} held for open orders`);
   }
 }
 
 async function openChannel() {
-  const { pubkey } = await info('restaurant');
+  const { pubkey } = await info('seller');
   if (!(await channels()).length) {
-    await rpc(nodes.customer.rpc, 'connect_peer', [{ address: `/ip4/127.0.0.1/tcp/${nodes.restaurant.p2p}`, pubkey }]);
+    await rpc(nodes.customer.rpc, 'connect_peer', [{ address: `/ip4/127.0.0.1/tcp/${nodes.seller.p2p}`, pubkey }]);
     await sleep(2000);
     await rpc(nodes.customer.rpc, 'open_channel', [{ pubkey, funding_amount: hex(CHANNEL_CKB * SHANNONS), public: false }]);
     console.log('Channel requested. Waiting for the testnet to confirm it (a few minutes)…');
@@ -111,7 +111,7 @@ async function testPayment() {
   let problem = '';
   for (let i = 0; i < 12; i++) {
     const { invoice_address, invoice } = await rpc<{ invoice_address: string; invoice: { data: { payment_hash: string } } }>(
-      nodes.restaurant.rpc, 'new_invoice', [{ amount: hex(SHANNONS / 100), currency: 'Fibt', description: 'LateBack channel test' }]);
+      nodes.seller.rpc, 'new_invoice', [{ amount: hex(SHANNONS / 100), currency: 'Fibt', description: 'LateBack channel test' }]);
     try {
       await rpc(nodes.customer.rpc, 'send_payment', [{ invoice: invoice_address }]);
       for (let wait = 0; wait < 20; wait++) {
@@ -134,7 +134,7 @@ async function rebalance() {
   const amount = parseCkb(process.argv[3] ?? '');
   if (!amount) throw new Error('Say how much, for example: npm run fiber -- rebalance 200');
   const { invoice_address } = await rpc<{ invoice_address: string }>(nodes.customer.rpc, 'new_invoice', [{ amount: hex(amount), currency: 'Fibt', description: 'LateBack rebalance' }]);
-  await rpc(nodes.restaurant.rpc, 'send_payment', [{ invoice: invoice_address }]);
+  await rpc(nodes.seller.rpc, 'send_payment', [{ invoice: invoice_address }]);
   await sleep(3000);
   await status();
 }
