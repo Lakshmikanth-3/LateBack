@@ -70,7 +70,7 @@ Orders move money one way. When the demo customer has less than 110 CKB and no o
 - LateBack's server holds the secrets. A dishonest server could release a payment early. If it stays offline past the hold expiry, the money returns to the customer and the seller loses the sale.
 - LateBack checks time, not quality. The customer's code only says the job is done.
 - Phone location can be faked, and an unanswered "It's done" favours the seller.
-- Anyone who can open the site can create orders that spend the demo node's test CKB. Keep `MAX_PRICE_CKB` low when hosting.
+- Anyone who can open the site can create orders that spend the demo node's test CKB. Keep `MAX_PRICE_CKB` low when hosting. At most 2 real-time orders can be open at once (`MAX_LONG_ORDERS`), so long promises cannot block the fast demo.
 
 ## Design choices
 
@@ -84,4 +84,5 @@ The app needs one always-on machine with a lasting disk, because the Fiber nodes
 
 - Copy `.env`, `fiber/` and `data/` to the machine, and stop the old copy first. Running the same wallets in two places can lose the channel's money.
 - Expose only port 3000, behind HTTPS; phones block the camera without it. Never expose ports 8227 or 8237.
+- `npm run online` puts a running copy on the internet from this computer. It opens a Cloudflare quick tunnel to port 3000, then points the Vercel site at it and redeploys. The site works only while this computer, the app and the tunnel are running. The tunnel's address changes each time, so run the command again after a restart.
 - Vercel can serve the pages but cannot run Fiber nodes. Set `BACKEND_URL` there to the machine's HTTPS address, and `/api` requests go to it.
