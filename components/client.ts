@@ -1,0 +1,73 @@
+'use client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { OrderView } from '@/lib/orders.ts';
+
+async function request<T>(path: string, token: string | null, body?: object): Promise<T> {
+  const response = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body && JSON.stringify(body),
+  });
+  const data = (await response.json().catch(() => ({}))) as T & { error?: string };
+  if (!response.ok) throw Object.assign(new Error(data.error ?? 'Could not reach the server. Try again.'), { status: response.status });
+  return data;
+}
+export const createOrder = (body: object) => request<{ links: { restaurant: string } }>('/api/orders', null, body);
+
+/** The private part of the link sits after "#", so it never reaches server logs. */
+const linkToken = () => window.location.hash.slice(1);
+
+/** Loads an order every second. `now` follows the server clock, never the phone's. */
+export function useOrder<T extends OrderView = OrderView>(id: string, suffix = '') {
+  const [order, setOrder] = useState<T | null>(null);
+  const [now, setNow] = useState(0);
+  const [linkError, setLinkError] = useState('');
+  const [offline, setOffline] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const offset = useRef(0);
+
+  const accept = useCallback((next: T) => {
+    offset.current = next.now - Date.now();
+    setNow(next.now);
+    setOrder(next);
+    setOffline(false);
+  }, []);
+
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const load = async () => {
+      try {
+        const next = await request<T>(`/api/orders/${id}${suffix}`, linkToken());
+        if (stopped) return;
+        accept(next);
+        if (next.finished && suffix) return;
+      } catch (problem) {
+        if (stopped) return;
+        const { status, message } = problem as Error & { status?: number };
+        if (status && status < 500) return setLinkError(message);
+        setOffline(true);
+      }
+      timer = setTimeout(load, 1000);
+    };
+    void load();
+    const clock = setInterval(() => setNow(Date.now() + offset.current), 250);
+    return () => { stopped = true; clearTimeout(timer); clearInterval(clock); };
+  }, [id, suffix, accept]);
+
+  const act = async (action: string, body: object = {}) => {
+    setBusy(true);
+    setError('');
+    try {
+      accept(await request<T>(`/api/orders/${id}/${action}`, linkToken(), body));
+      return true;
+    } catch (problem) {
+      setError((problem as Error).message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { order, now, linkError, offline, error, busy, act };
+}
