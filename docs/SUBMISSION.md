@@ -14,7 +14,7 @@ TODO: team name, members and roles
 
 ## Links
 
-- Hosted product: TODO
+- Hosted product: https://lateback.vercel.app (simulated payments; the video shows real Fiber testnet payments)
 - Video: TODO
 - Code access for judges: TODO (if the repository is private, invite the judges)
 
