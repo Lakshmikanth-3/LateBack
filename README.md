@@ -81,6 +81,8 @@ Orders move money one way. When the customer node runs low, send some back: `npm
 
 ## Hosting
 
-**Public demo, simulated payments.** `npm run host` runs the web app and worker together, and the `Dockerfile` does the same in one container. On Render, choose New > Blueprint and pick this repository; `render.yaml` has the settings. The free plan sleeps when nobody visits and loses its orders when it restarts, so open the site a minute before showing it.
+**Vercel, simulated payments.** Set `LATEBACK_SECRET` (64 hex characters) and connect a Postgres database that provides `DATABASE_URL`. There is no worker in this mode: `lib/hosted.ts` keeps each order as a snapshot and catches up from the saved times on every request, with the same rules and the same reconcile step. Vercel cannot run the Fiber nodes, so this mode refuses testnet payments.
+
+**One container, simulated payments.** `npm run host` runs the web app and worker together, and the `Dockerfile` does the same in one container. On Render, choose New > Blueprint and pick this repository; `render.yaml` has the settings. The free plan sleeps when nobody visits and loses its orders when it restarts, so open the site a minute before showing it.
 
 **Real Fiber testnet payments.** Use one always-on machine for the web app, the worker and both nodes. Expose only port 3000, behind HTTPS; phones block the camera without it. Never expose ports 8227 or 8237. Back up `.env` and `fiber/`.
