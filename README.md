@@ -6,6 +6,12 @@ Every business promises a time, but customers usually pay the same when that pro
 
 The payment is held on Fiber as 21 separate hold invoices: one main payment and 20 late pieces. Each full minute late cancels one piece, so it returns to the customer. For promises made in hours, it is one piece per hour. When the job is done, the rest is settled to the seller.
 
+## Why it needs Fiber
+
+- **The money moves while the job runs.** An order is 21 hold invoices: one main payment and 20 late pieces. Each late minute or hour, one piece is called off and goes back to the customer. That is up to 21 payment decisions per order. On Layer 1 each would be a slow, paid transaction; on Fiber they are instant and almost free.
+- **A late piece never reaches the seller.** A hold invoice keeps the money locked until LateBack releases or cancels it, so a returned piece is not a refund the seller must agree to. Cards and bank transfers can only refund after the money has moved.
+- **Anyone can check it.** The two nodes share a real channel on CKB testnet. Its funding transaction is linked live on the home page and on every receipt, next to each invoice's payment hash.
+
 ## Run it
 
 Needs Node 22.18 or newer.
