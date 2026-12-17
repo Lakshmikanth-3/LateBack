@@ -94,10 +94,11 @@ export function Stubs({ order }: { order: OrderView }) {
 
 export const units = (count: number, unit: Unit) => `${count} ${unit}${count === 1 ? '' : 's'}`;
 /** A promise made in hours can fall on another day, so it also shows the day. */
+/** In the fast demo a whole hour passes in seconds, so the real clock time is marked as such. */
 export const clockTime = (at: number, { unit, fast }: OrderView) =>
   new Date(at).toLocaleString([], unit === 'hour' && !fast
     ? { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }
-    : { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+    : { hour: 'numeric', minute: '2-digit', second: '2-digit' }) + (fast ? ' (sped-up demo)' : '');
 
 /** Time left in the order's own minutes or hours, so fast demo mode counts down the same way. */
 export function countdown(until: number, now: number, { minuteMs, unit }: OrderView): string {
