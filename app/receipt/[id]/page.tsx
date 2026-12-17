@@ -5,9 +5,10 @@ import { useOrder } from '@/components/client.ts';
 import { useDemo } from '@/components/demo.tsx';
 import { Shell, Stubs, Waiting, clockTime, units } from '@/components/ui.tsx';
 import { formatCkb } from '@/lib/money.ts';
+import { ChannelProofPanel } from '@/components/proof.tsx';
 import type { Receipt } from '@/lib/orders.ts';
 
-const orderPage = { seller: 'shop', customer: 'order', staff: 'staff' };
+const orderPage = { seller: 'seller', customer: 'order', staff: 'staff' };
 const states = { open: 'Not held', held: 'Held', returned: 'Returned to customer', paid: 'Paid to seller', failed: 'Never taken' };
 const confirmedBy = { code: 'Confirmed by code', customer: 'Confirmed by customer', staff: 'Customer didn’t answer, so yes' };
 const cancelled = { cutoff: 'Not done in time', seller: 'Cancelled by seller', payment_failed: 'Payment could not be held' };
@@ -45,6 +46,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
             </li>
           ))}
         </ul>
+        <ChannelProofPanel />
       </details>
       <Link className="button quiet" href={`/${orderPage[order.role]}/${order.id}${token}`}>Back to the order</Link>
       {demo

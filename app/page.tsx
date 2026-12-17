@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { ChannelProofPanel } from '@/components/proof.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
 import { createOrder } from '@/components/client.ts';
@@ -217,6 +218,7 @@ export default function Home() {
       <footer className="end">
         <h2><span>Keep the promise.</span><br />Or give the money back.</h2>
         {actions}
+        <ChannelProofPanel />
         <nav className="links" aria-label="Footer">{sections.map(([id, name]) => <a key={id} href={`#${id}`}>{name}</a>)}<a href="#top">Back to top</a></nav>
         <p className="bar"><span>LateBack</span><span>Test version. No real money.</span></p>
       </footer>

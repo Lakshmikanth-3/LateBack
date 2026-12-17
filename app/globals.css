@@ -68,6 +68,9 @@ progress { width: 100%; height: .9rem; accent-color: var(--hot); }
 video { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--round); background: var(--ink); }
 summary { cursor: pointer; font-weight: 500; padding: .7rem 0; }
 .proof { display: grid; gap: .75rem; padding: 0; list-style: none; font-size: .9375rem; }
+.channel { display: grid; gap: .25rem; margin-top: 1rem; padding: .875rem 1rem; border: 1px solid var(--line); border-radius: 1rem; font-size: .9375rem; }
+.channel p { margin: 0; }
+.channel a { text-decoration: underline; }
 .proof li { border-top: 1px solid var(--line); padding-top: .75rem; }
 code { overflow-wrap: anywhere; font-size: .8125rem; }
 
