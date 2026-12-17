@@ -1,7 +1,7 @@
 // Puts the app running on this computer online: opens a Cloudflare quick tunnel to port 3000, then points the Vercel site at it.
 // Needs cloudflared (on PATH, or in data/tunnel) and a signed-in Vercel CLI. Keep it running; the site works only while it does.
 import { execFileSync, execSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -22,6 +22,7 @@ const address = await new Promise<string>((found) => {
   });
 });
 console.log(`Tunnel open: ${address}`);
+writeFileSync('data/link.txt', `${address}\n`); // the link changes on every start, so the latest one is kept here
 // A new tunnel drops some requests in its first minute, so wait for a steady run of good answers.
 for (let i = 0, good = 0; i < 60 && good < 10; i++) {
   good = (await reachable(address)) ? good + 1 : 0;

@@ -18,7 +18,7 @@ export default function CustomerOrder({ params }: { params: Promise<{ id: string
           <div><dt>Back for each late {order.unit}</dt><dd>{formatCkb(Math.floor(order.guarantee / order.pieces.length))}</dd></div>
           <div><dt>Most you get back for lateness</dt><dd>{formatCkb(order.guarantee)}</dd></div>
           <div><dt>Over 60 {order.unit}s late</dt><dd>{formatCkb(order.total)} back</dd></div>
-          <div><dt>This seller’s record</dt><dd>{score.orders ? `${score.onTime} of ${score.orders} on time` : 'No orders yet'}</dd></div>
+          {score.orders > 0 && <div><dt>This seller’s record</dt><dd>{`${score.onTime} of ${score.orders} on time`}</dd></div>}
         </dl>
         <button disabled={busy} onClick={() => act('pay')}>Hold payment</button>
         <Problem text={error} />

@@ -76,6 +76,7 @@ export function SendLink({ path, label, quiet }: { path: string; label: string; 
 export function Stubs({ order }: { order: OrderView }) {
   const returned = order.pieces.filter((piece) => piece.state === 'returned').length;
   const paid = order.pieces.filter((piece) => piece.state === 'paid').length;
+  const onTheWay = order.pieces.filter((piece) => piece.state === 'held' && piece.leaving).length;
   return (
     <section aria-label="Late guarantee">
       <div className="stubs" aria-hidden>
@@ -86,7 +87,7 @@ export function Stubs({ order }: { order: OrderView }) {
         ))}
       </div>
       <p className="caption">
-        {returned} of {order.pieces.length} pieces returned{paid > 0 && `, ${paid} paid to the seller`}. Each piece is about {formatCkb(Math.floor(order.guarantee / order.pieces.length))}.
+        {returned} of {order.pieces.length} pieces returned{onTheWay > 0 && `, ${onTheWay} on the way back`}{paid > 0 && `, ${paid} paid to the seller`}. Each piece is about {formatCkb(Math.floor(order.guarantee / order.pieces.length))}.
       </p>
     </section>
   );
