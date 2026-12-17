@@ -82,6 +82,7 @@ Each order is 21 separate **hold invoices**: 1 main payment and 20 late pieces.
 | Part | Status |
 |---|---|
 | Holding, returning and paying test CKB | Real, on Fiber testnet |
+| The channel between the two nodes | Real, on CKB testnet: [funding transaction](https://testnet.explorer.nervos.org/transaction/0x19a7b2ed62f51ebdd36f1811db46d42c89b0d8263e8b3d7149fcf33111dc5968), also linked live on the home page and every receipt |
 | On-time order, late order, disputed claim, full return | Real, run on testnet on 16 December 2026 (UTC) |
 | Worker restart during an order | Real, on testnet: the whole server was restarted during a late order on 17 December 2026 and the money was still split exactly |
 | Customer wallet | A demo node run by the team |
