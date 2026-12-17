@@ -3,13 +3,14 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { config } from './config.ts';
 import type { Unit } from './rules.ts';
+import type { Asset } from './money.ts';
 
 export type Db = DatabaseSync;
 export type OrderState = 'Created' | 'Holding' | 'Active' | 'Late' | 'ArrivalClaimed' | 'Delivered' | 'Cancelled';
 export type PartState = 'open' | 'held' | 'returned' | 'paid' | 'failed';
 
 export type Order = {
-  id: string; seller: string; unit: Unit; item: string; total: number; guarantee: number;
+  id: string; seller: string; unit: Unit; asset: Asset; item: string; total: number; guarantee: number;
   promise_minutes: number; minute_ms: number; fiber_mode: 'testnet';
   state: OrderState; end_reason: string | null;
   created_at: number; hold_deadline: number | null; hold_expires_at: number | null;
@@ -35,7 +36,8 @@ CREATE TABLE IF NOT EXISTS orders (
   claim_at INTEGER, answer_by INTEGER, claims INTEGER NOT NULL DEFAULT 0, claim_location TEXT,
   code_attempts INTEGER NOT NULL DEFAULT 0, clock_at INTEGER NOT NULL DEFAULT 0,
   lease_by TEXT, lease_until INTEGER NOT NULL DEFAULT 0,
-  seller TEXT NOT NULL DEFAULT 'Sample Kitchen', unit TEXT NOT NULL DEFAULT 'minute' CHECK (unit IN ('minute','hour'))
+  seller TEXT NOT NULL DEFAULT 'Sample Kitchen', unit TEXT NOT NULL DEFAULT 'minute' CHECK (unit IN ('minute','hour')),
+  asset TEXT NOT NULL DEFAULT 'CKB' CHECK (asset IN ('CKB','RUSD'))
 ) STRICT;
 CREATE TABLE IF NOT EXISTS parts (
   id INTEGER PRIMARY KEY, order_id TEXT NOT NULL REFERENCES orders(id),
@@ -69,6 +71,7 @@ export function openDb(path = config.dbPath): Db {
 function upgrade(db: Db) {
   transaction(db, () => {
     const columns = (db.prepare('PRAGMA table_info(orders)').all() as { name: string }[]).map((column) => column.name);
+    if (!columns.includes('asset')) db.exec(`ALTER TABLE orders ADD COLUMN asset TEXT NOT NULL DEFAULT 'CKB' CHECK (asset IN ('CKB','RUSD'));`);
     if (columns.includes('unit')) return;
     db.exec(`ALTER TABLE orders ADD COLUMN seller TEXT NOT NULL DEFAULT 'Sample Kitchen';
       ALTER TABLE orders ADD COLUMN unit TEXT NOT NULL DEFAULT 'minute' CHECK (unit IN ('minute','hour'));

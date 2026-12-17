@@ -9,6 +9,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { config } from '../lib/config.ts';
 import { rpc } from '../lib/fiber/rpc.ts';
 import { SHANNONS, formatCkb, parseCkb } from '../lib/money.ts';
+import type { Asset } from '../lib/money.ts';
+import { assetOf, udtFields } from '../lib/fiber/assets.ts';
 
 const VERSION = 'v0.10.1';
 const root = resolve('fiber');
@@ -95,7 +97,7 @@ async function keepConnected() {
 }
 const connect = (pubkey: string) => rpc(nodes.customer.rpc, 'connect_peer', [{ address: `/ip4/127.0.0.1/tcp/${nodes.seller.p2p}`, pubkey }]);
 
-type Channel = { channel_id: string; state: { state_name: string }; local_balance: string; remote_balance: string; offered_tlc_balance: string };
+type Channel = { channel_id: string; state: { state_name: string }; local_balance: string; remote_balance: string; offered_tlc_balance: string; funding_udt_type_script: { args: string } | null };
 const info = (name: Name) => rpc<{ pubkey: string; default_funding_lock_script: { args: string } }>(nodes[name].rpc, 'node_info');
 const channels = async () => (await rpc<{ channels: Channel[] }>(nodes.customer.rpc, 'list_channels', [{ pubkey: (await info('seller')).pubkey }])).channels;
 
@@ -108,22 +110,27 @@ async function status() {
     console.log(`  node ${await info(name).then((node) => `running, ${node.default_funding_lock_script.args === script.args ? 'uses this wallet' : 'WARNING: USES A DIFFERENT WALLET, do not fund this address'}`, (error: Error) => `not reachable (${error.message})`)}`);
   }
   for (const channel of await channels().catch(() => [])) {
-    console.log(`channel ${channel.state.state_name}: customer can pay ${formatCkb(Number(channel.local_balance))}, seller holds ${formatCkb(Number(channel.remote_balance))}, ${formatCkb(Number(channel.offered_tlc_balance))} held for open orders`);
+    const asset = assetOf(channel.funding_udt_type_script) ?? 'CKB';
+    console.log(`${asset} channel ${channel.state.state_name}: customer can pay ${formatCkb(Number(channel.local_balance), asset)}, seller holds ${formatCkb(Number(channel.remote_balance), asset)}, ${formatCkb(Number(channel.offered_tlc_balance), asset)} held for open orders`);
   }
 }
 
-async function openChannel() {
+/** One channel per coin. RUSD: npm run fiber -- channel-rusd 500 (the customer wallet must hold that much RUSD). */
+async function openChannel(asset: Asset = 'CKB') {
   const { pubkey } = await info('seller');
-  if (!(await channels()).length) {
-    await connect(pubkey);
+  const mine = async () => (await channels()).filter((channel) => assetOf(channel.funding_udt_type_script) === asset);
+  if (!(await mine()).length) {
+    const amount = asset === 'CKB' ? CHANNEL_CKB * SHANNONS : parseCkb(process.argv[3] ?? '');
+    if (!amount) throw new Error('Say how much RUSD to put in the channel, for example: npm run fiber -- channel-rusd 500');
+    await connect(pubkey).catch(() => {});
     await sleep(2000);
-    await rpc(nodes.customer.rpc, 'open_channel', [{ pubkey, funding_amount: hex(CHANNEL_CKB * SHANNONS), public: false }]);
-    console.log('Channel requested. Waiting for the testnet to confirm it (a few minutes)…');
+    await rpc(nodes.customer.rpc, 'open_channel', [{ pubkey, funding_amount: hex(amount), public: false, ...udtFields(asset) }]);
+    console.log(`${asset} channel requested. Waiting for the testnet to confirm it (a few minutes)…`);
   }
   for (let i = 0; i < 120; i++) {
-    const state = (await channels())[0]?.state.state_name;
+    const state = (await mine())[0]?.state.state_name;
     if (state === 'ChannelReady') {
-      await testPayment();
+      await testPayment(asset);
       return status();
     }
     await sleep(5000);
@@ -132,16 +139,16 @@ async function openChannel() {
 }
 
 /** Routes can fail just after a channel opens, so prove a payment works before the first order. */
-async function testPayment() {
+async function testPayment(asset: Asset = 'CKB') {
   let problem = '';
   for (let i = 0; i < 12; i++) {
     const { invoice_address, invoice } = await rpc<{ invoice_address: string; invoice: { data: { payment_hash: string } } }>(
-      nodes.seller.rpc, 'new_invoice', [{ amount: hex(SHANNONS / 100), currency: 'Fibt', description: 'LateBack channel test' }]);
+      nodes.seller.rpc, 'new_invoice', [{ amount: hex(SHANNONS / 100), currency: 'Fibt', description: 'LateBack channel test', ...udtFields(asset) }]);
     try {
       await rpc(nodes.customer.rpc, 'send_payment', [{ invoice: invoice_address }]);
       for (let wait = 0; wait < 20; wait++) {
         const { status: result } = await rpc<{ status: string }>(nodes.customer.rpc, 'get_payment', [{ payment_hash: invoice.data.payment_hash }]);
-        if (result === 'Success') return console.log('Test payment of 0.01 CKB worked. Ready for orders.');
+        if (result === 'Success') return console.log(`Test payment of 0.01 ${asset} worked. Ready for orders.`);
         if (result === 'Failed') throw new Error('payment failed');
         await sleep(500);
       }
@@ -164,7 +171,7 @@ async function rebalance() {
   await status();
 }
 
-const commands: Record<string, () => unknown> = { init, start, status, channel: openChannel, rebalance };
+const commands: Record<string, () => unknown> = { init, start, status, channel: () => openChannel('CKB'), 'channel-rusd': () => openChannel('RUSD'), rebalance };
 const command = commands[process.argv[2] ?? ''];
 if (!command) throw new Error(`Choose one: ${Object.keys(commands).join(', ')}`);
 await command();

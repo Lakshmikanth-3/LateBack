@@ -87,7 +87,7 @@ export function Stubs({ order }: { order: OrderView }) {
         ))}
       </div>
       <p className="caption">
-        {returned} of {order.pieces.length} pieces returned{onTheWay > 0 && `, ${onTheWay} on the way back`}{paid > 0 && `, ${paid} paid to the seller`}. Each piece is about {formatCkb(Math.floor(order.guarantee / order.pieces.length))}.
+        {returned} of {order.pieces.length} pieces returned{onTheWay > 0 && `, ${onTheWay} on the way back`}{paid > 0 && `, ${paid} paid to the seller`}. Each piece is about {formatCkb(Math.floor(order.guarantee / order.pieces.length), order.asset)}.
       </p>
     </section>
   );
@@ -120,11 +120,11 @@ const short = { minute: 'min', hour: 'hr' };
 export function LiveStatus({ order, now }: { order: OrderView; now: number }) {
   if (order.state === 'ArrivalClaimed') {
     return <div className="status"><OrderTimer order={order} /><p>The clock is paused at</p><h1 className="big">{order.lateMinutes ? `${order.lateMinutes} ${short[order.unit]} late` : 'On time'}</h1>
-      <p>{formatCkb(order.returned)} returned</p></div>;
+      <p>{formatCkb(order.returned, order.asset)} returned</p></div>;
   }
   if (now > order.promisedAt!) {
     return <div className="status late"><OrderTimer order={order} flowing /><p>Past the promised time</p><h1 className="big">{order.lateMinutes || 'Under 1'} {short[order.unit]} late</h1>
-      <p><strong>{formatCkb(order.returned)} returned</strong> to the customer</p></div>;
+      <p><strong>{formatCkb(order.returned, order.asset)} returned</strong> to the customer</p></div>;
   }
   return <div className="status"><OrderTimer order={order} /><p>Due in</p><h1 className="big" role="timer">{countdown(order.promisedAt!, now, order)}</h1>
     <p>Promised by {clockTime(order.promisedAt!, order)}</p></div>;
@@ -141,8 +141,8 @@ export function Finished({ order }: { order: OrderView }) {
       {!delivered && <p>{why}</p>}
       {order.endReason !== 'payment_failed' && (
         <dl className="sums">
-          <div><dt>Returned to customer</dt><dd>{formatCkb(order.returned)}</dd></div>
-          <div><dt>Paid to seller</dt><dd>{formatCkb(order.paid)}</dd></div>
+          <div><dt>Returned to customer</dt><dd>{formatCkb(order.returned, order.asset)}</dd></div>
+          <div><dt>Paid to seller</dt><dd>{formatCkb(order.paid, order.asset)}</dd></div>
         </dl>
       )}
       {!order.finished && <p role="status">Moving the last pieces…</p>}

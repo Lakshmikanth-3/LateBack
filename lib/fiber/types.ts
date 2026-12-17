@@ -1,6 +1,8 @@
+import type { Asset } from '../money.ts';
+
 export type InvoiceStatus = 'Open' | 'Received' | 'Paid' | 'Cancelled' | 'Expired';
 export type PaymentStatus = 'pending' | 'succeeded' | 'failed';
-export type NewHold = { hash: string; amount: number; expirySeconds: number; description: string };
+export type NewHold = { hash: string; amount: number; expirySeconds: number; description: string; asset?: Asset };
 
 /** The only Fiber actions LateBack needs. The seller node owns invoices; the customer node pays. */
 export interface Fiber {

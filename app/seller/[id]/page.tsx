@@ -17,7 +17,7 @@ export default function Shop({ params }: { params: Promise<{ id: string }> }) {
     <Shell order={order} offline={offline}>
       {order.state === 'Created' && <>
         <h1>Send this to your customer</h1>
-        <p>{order.item}, {formatCkb(order.total)}, promised in {units(order.promiseMinutes, order.unit)}. The clock starts when their payment is held.</p>
+        <p>{order.item}, {formatCkb(order.total, order.asset)}, promised in {units(order.promiseMinutes, order.unit)}. The clock starts when their payment is held.</p>
         <Qr text={`${window.location.origin}${customer}`} label="Customer order link" />
         {demo && <Link className="button" href={customer}>Continue as the customer</Link>}
         <SendLink path={customer} label="Send link" quiet={!!demo} />

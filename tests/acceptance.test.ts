@@ -265,6 +265,21 @@ test('a promise in hours returns one piece per hour', async () => {
   assert.throws(() => orders.createOrder(s.db, { seller: 'T', unit: 'hour', item: 'Suit', total: 50 * CKB, guarantee: 10 * CKB, promiseMinutes: 169, fast: false }), /168 hours/);
 });
 
+test('a stablecoin order holds every part in RUSD and shows RUSD', async () => {
+  const s = setup();
+  const coins: (string | undefined)[] = [];
+  const createHold = s.fiber.createHold.bind(s.fiber);
+  s.fiber.createHold = (hold) => { coins.push(hold.asset); return createHold(hold); };
+  const { id } = orders.createOrder(s.db, { seller: 'Test Shop', unit: 'minute', asset: 'RUSD', item: 'Parcel', total: 50 * CKB, guarantee: 10 * CKB, promiseMinutes: 30, fast: false }, s.clock.now);
+  orders.startPayment(s.db, id, s.clock.now);
+  await s.tick();
+  assert.equal(coins.length, 21);
+  assert.ok(coins.every((coin) => coin === 'RUSD'));
+  assert.equal(orders.viewOrder(s.db, id, 'customer', s.clock.now).asset, 'RUSD');
+  assert.equal(formatCkb(12.5 * CKB, 'RUSD'), '12.5 RUSD');
+  assert.throws(() => orders.createOrder(s.db, { seller: 'T', unit: 'minute', asset: 'USD' as 'RUSD', item: 'X', total: 50 * CKB, guarantee: 10 * CKB, promiseMinutes: 5, fast: false }), /CKB or RUSD/);
+});
+
 test('a database from the first release is upgraded, and its orders still read correctly', () => {
   const db = openDb(':memory:');
   const path = join(mkdtempSync(join(tmpdir(), 'lateback-')), 'old.db');

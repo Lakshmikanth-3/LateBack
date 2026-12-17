@@ -28,9 +28,9 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         {order.arrivalAt && <div><dt>Late by</dt><dd>{order.lateMinutes ? units(order.lateMinutes, order.unit) : 'On time'}</dd></div>}
         {order.arrivalMethod && <div><dt>Confirmation</dt><dd>{confirmedBy[order.arrivalMethod as keyof typeof confirmedBy]}</dd></div>}
         {order.endReason && <div><dt>Result</dt><dd>{cancelled[order.endReason as keyof typeof cancelled]}</dd></div>}
-        <div><dt>Returned to customer</dt><dd>{formatCkb(order.returned)}</dd></div>
-        <div><dt>Paid to seller</dt><dd>{formatCkb(order.paid)}</dd></div>
-        <div><dt>Order total</dt><dd>{formatCkb(order.total)}</dd></div>
+        <div><dt>Returned to customer</dt><dd>{formatCkb(order.returned, order.asset)}</dd></div>
+        <div><dt>Paid to seller</dt><dd>{formatCkb(order.paid, order.asset)}</dd></div>
+        <div><dt>Order total</dt><dd>{formatCkb(order.total, order.asset)}</dd></div>
       </dl>
       {!order.finished && <p role="status">Moving the last pieces…</p>}
       {order.endReason !== 'payment_failed' && <Stubs order={order} />}
@@ -40,7 +40,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         <ul className="proof">
           {order.parts.map((part) => (
             <li key={part.hash}>
-              <strong>{part.type === 'main' ? 'Main payment' : `Late piece ${part.position}`}</strong>, {formatCkb(part.amount)}: {states[part.state]}<br />
+              <strong>{part.type === 'main' ? 'Main payment' : `Late piece ${part.position}`}</strong>, {formatCkb(part.amount, order.asset)}: {states[part.state]}<br />
               Invoice {part.invoiceStatus ?? 'not created'}, payment {part.paymentStatus ?? 'not sent'}<br />
               <code>{part.hash}</code>
             </li>

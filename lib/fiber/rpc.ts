@@ -1,4 +1,5 @@
 import { FiberRejected } from './types.ts';
+import { udtFields } from './assets.ts';
 import type { Fiber, InvoiceStatus, NewHold, PaymentStatus } from './types.ts';
 
 const hex = (value: number) => `0x${value.toString(16)}`;
@@ -42,12 +43,12 @@ export class RpcFiber implements Fiber {
   private readInvoice(hash: string) {
     return orNull(rpc<{ status: InvoiceStatus; invoice_address: string }>(this.seller, 'get_invoice', [{ payment_hash: hash }]));
   }
-  async createHold({ hash, amount, expirySeconds, description }: NewHold) {
+  async createHold({ hash, amount, expirySeconds, description, asset = 'CKB' }: NewHold) {
     const finalExpiry = paymentExpiry(expirySeconds * 1000);
     if (finalExpiry >= MAX_EXPIRY_MS) throw new FiberRejected('hold is too long');
     await rpc(this.seller, 'new_invoice', [{
       amount: hex(amount), currency: 'Fibt', description, payment_hash: hash,
-      hash_algorithm: 'sha256', expiry: hex(expirySeconds), final_expiry_delta: hex(finalExpiry),
+      hash_algorithm: 'sha256', expiry: hex(expirySeconds), final_expiry_delta: hex(finalExpiry), ...udtFields(asset),
     }]);
   }
   async invoice(hash: string) { return (await this.readInvoice(hash))?.status ?? null; }

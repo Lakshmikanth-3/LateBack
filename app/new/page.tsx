@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createOrder } from '@/components/client.ts';
 import { saveDemo } from '@/components/demo.tsx';
@@ -10,11 +10,18 @@ import { Problem, Shell } from '@/components/ui.tsx';
 import { formatCkb, parseCkb, splitGuarantee } from '@/lib/money.ts';
 import { MAX_PROMISE, PIECES } from '@/lib/rules.ts';
 import type { Unit } from '@/lib/rules.ts';
+import type { Asset } from '@/lib/money.ts';
 
 export default function NewOrder() {
   const router = useRouter();
   const [form, setForm] = useState({ seller: '', item: '', price: '', promise: '30', guarantee: '' });
   const [unit, setUnit] = useState<Unit>('minute');
+  const [asset, setAsset] = useState<Asset>('CKB');
+  const [coins, setCoins] = useState<Asset[]>(['CKB']);
+  useEffect(() => { // offer a coin only when its Fiber channel is open
+    fetch('/api/network').then((r) => r.json()).then((body: { channels?: { asset: Asset; ready: boolean }[] }) =>
+      setCoins(['CKB', ...(body.channels ?? []).filter((c) => c.ready && c.asset !== 'CKB').map((c) => c.asset)])).catch(() => {});
+  }, []);
   const [example, setExample] = useState<Example | null>(null);
   const [fast, setFast] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,7 +38,7 @@ export default function NewOrder() {
     setBusy(true);
     setError('');
     try {
-      const order = await createOrder({ seller: form.seller, item: form.item, total, guarantee, promiseMinutes: Number(form.promise), unit, fast });
+      const order = await createOrder({ seller: form.seller, item: form.item, total, guarantee, promiseMinutes: Number(form.promise), unit, asset, fast });
       if (fast) saveDemo(order);
       router.push(order.links.seller);
     } catch (problem) {
@@ -55,7 +62,13 @@ export default function NewOrder() {
         <label>Your business name<input value={form.seller} onChange={set('seller')} maxLength={60} required /></label>
         <label>What are you promising?<small>A visit, a repair, a parcel, a finished job.</small>
           <input value={form.item} onChange={set('item')} maxLength={80} required /></label>
-        <label>Price in CKB<input value={form.price} onChange={set('price')} inputMode="decimal" required /></label>
+        {coins.length > 1 && <fieldset>
+          <legend>Paid in<small>RUSD is a test US-dollar stablecoin on CKB, so the price does not change with the CKB price.</small></legend>
+          <select aria-label="Coin" value={asset} onChange={(event) => setAsset(event.target.value as Asset)}>
+            {coins.map((coin) => <option key={coin} value={coin}>{coin === 'RUSD' ? 'RUSD (stablecoin)' : coin}</option>)}
+          </select>
+        </fieldset>}
+        <label>Price in {asset}<input value={form.price} onChange={set('price')} inputMode="decimal" required /></label>
         <fieldset>
           <legend>Done within<small>Counted from when the customer’s payment is held. Up to 3 hours in minutes, or 7 days in hours.</small></legend>
           <div className="within">
@@ -65,10 +78,10 @@ export default function NewOrder() {
             </select>
           </div>
         </fieldset>
-        <label>Late guarantee in CKB<small>The most you give back if you are up to 60 {unit}s late.</small>
+        <label>Late guarantee in {asset}<small>The most you give back if you are up to 60 {unit}s late.</small>
           <input value={form.guarantee} onChange={set('guarantee')} inputMode="decimal" required /></label>
         <div className="preview" aria-live="polite">{ready
-          ? <p><strong>If you are 10 {unit}s late, you return {formatCkb(tenLate)}.</strong> If you are more than 60 {unit}s late, the customer gets everything back.</p>
+          ? <p><strong>If you are 10 {unit}s late, you return {formatCkb(tenLate, asset)}.</strong> If you are more than 60 {unit}s late, the customer gets everything back.</p>
           : <p>Enter a price and a smaller guarantee to see what being late costs.</p>}</div>
         <label className="check"><input type="checkbox" checked={fast} onChange={(event) => setFast(event.target.checked)} /><span>Fast demo<br /><small>{unit === 'hour' ? 'Hours' : 'Minutes'} pass in seconds, and you can play all three people.</small></span></label>
         <Problem text={error} />

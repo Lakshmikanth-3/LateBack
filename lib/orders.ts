@@ -1,7 +1,8 @@
 import { config } from './config.ts';
 import { getOrder, getParts, logEvent, transaction } from './db.ts';
 import type { Db, Order } from './db.ts';
-import { SHANNONS, splitGuarantee } from './money.ts';
+import { ASSETS, SHANNONS, splitGuarantee } from './money.ts';
+import type { Asset } from './money.ts';
 import { ANSWER_MINUTES, CUTOFF_MINUTES, MAX_PROMISE, PIECES, UNIT_MS, judge, lateMinutes } from './rules.ts';
 import type { Unit } from './rules.ts';
 import { arrivalCode, newOrderId, newPreimage, roleToken, same } from './secrets.ts';
@@ -22,7 +23,7 @@ const MAX_CLAIMS = 3;
 const RUNNING = ['Active', 'Late', 'ArrivalClaimed'];
 
 /** `promiseMinutes` is counted in `unit`s, so it means hours when the unit is hours. */
-export type NewOrder = { seller: string; unit: Unit; item: string; total: number; guarantee: number; promiseMinutes: number; fast: boolean };
+export type NewOrder = { seller: string; unit: Unit; asset?: Asset; item: string; total: number; guarantee: number; promiseMinutes: number; fast: boolean };
 
 export function createOrder(db: Db, input: NewOrder, now = Date.now()) {
   const item = typeof input.item === 'string' ? input.item.trim() : '';
@@ -30,8 +31,10 @@ export function createOrder(db: Db, input: NewOrder, now = Date.now()) {
   const seller = typeof input.seller === 'string' ? input.seller.trim() : '';
   if (!seller || seller.length > 60) throw new ApiError(400, 'Enter your business name, up to 60 characters.');
   if (input.unit !== 'minute' && input.unit !== 'hour') throw new ApiError(400, 'Choose minutes or hours.');
+  const asset = input.asset ?? 'CKB';
+  if (!ASSETS.includes(asset)) throw new ApiError(400, 'Choose CKB or RUSD.');
   if (!Number.isSafeInteger(input.total) || input.total <= 0) throw new ApiError(400, 'Enter a valid price.');
-  if (input.total > config.maxPriceCkb * SHANNONS) throw new ApiError(400, `The price can be at most ${config.maxPriceCkb} CKB.`);
+  if (input.total > config.maxPriceCkb * SHANNONS) throw new ApiError(400, `The price can be at most ${config.maxPriceCkb} ${asset}.`);
   if (!Number.isSafeInteger(input.guarantee) || input.guarantee < PIECES) throw new ApiError(400, 'Enter a valid late guarantee.');
   if (input.guarantee >= input.total) throw new ApiError(400, 'The late guarantee must be less than the price.');
   if (!Number.isSafeInteger(input.promiseMinutes) || input.promiseMinutes < 1 || input.promiseMinutes > MAX_PROMISE[input.unit]) {
@@ -39,9 +42,9 @@ export function createOrder(db: Db, input: NewOrder, now = Date.now()) {
   }
   const id = newOrderId();
   transaction(db, () => {
-    db.prepare(`INSERT INTO orders (id, seller, unit, item, total, guarantee, promise_minutes, minute_ms, fiber_mode, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(id, seller, input.unit, item, input.total, input.guarantee, input.promiseMinutes, input.fast ? config.fastMinuteMs : UNIT_MS[input.unit], 'testnet', now);
+    db.prepare(`INSERT INTO orders (id, seller, unit, asset, item, total, guarantee, promise_minutes, minute_ms, fiber_mode, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(id, seller, input.unit, asset, item, input.total, input.guarantee, input.promiseMinutes, input.fast ? config.fastMinuteMs : UNIT_MS[input.unit], 'testnet', now);
     const amounts = [input.total - input.guarantee, ...splitGuarantee(input.guarantee, PIECES)];
     const insert = db.prepare('INSERT INTO parts (order_id, type, position, amount, payment_hash, encrypted_preimage) VALUES (?, ?, ?, ?, ?, ?)');
     amounts.forEach((amount, position) => {
@@ -222,7 +225,7 @@ export function viewOrder(db: Db, id: string, role: Role, now = Date.now()) {
   const claimed = order.state === 'ArrivalClaimed';
   const clockStopsAt = order.arrival_at ?? (claimed ? order.claim_at! : order.state === 'Cancelled' ? order.clock_at : now);
   return {
-    id, role, now, item: order.item, seller: order.seller, unit: order.unit, state: order.state, endReason: order.end_reason,
+    id, role, now, item: order.item, seller: order.seller, unit: order.unit, asset: order.asset, state: order.state, endReason: order.end_reason,
     total: order.total, guarantee: order.guarantee, promiseMinutes: order.promise_minutes, minuteMs: order.minute_ms,
     fast: order.minute_ms !== UNIT_MS[order.unit],
     promisedAt: order.promised_at, cutoffAt: order.cutoff_at, arrivalAt: order.arrival_at, arrivalMethod: order.arrival_method,

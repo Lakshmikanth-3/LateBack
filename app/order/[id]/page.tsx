@@ -14,10 +14,10 @@ export default function CustomerOrder({ params }: { params: Promise<{ id: string
         <h1>Done in {units(order.promiseMinutes, order.unit)}, or money back every {order.unit}.</h1>
         <p>{order.item} from {order.seller}</p>
         <dl className="sums">
-          <div><dt>Price</dt><dd>{formatCkb(order.total)}</dd></div>
-          <div><dt>Back for each late {order.unit}</dt><dd>{formatCkb(Math.floor(order.guarantee / order.pieces.length))}</dd></div>
-          <div><dt>Most you get back for lateness</dt><dd>{formatCkb(order.guarantee)}</dd></div>
-          <div><dt>Over 60 {order.unit}s late</dt><dd>{formatCkb(order.total)} back</dd></div>
+          <div><dt>Price</dt><dd>{formatCkb(order.total, order.asset)}</dd></div>
+          <div><dt>Back for each late {order.unit}</dt><dd>{formatCkb(Math.floor(order.guarantee / order.pieces.length), order.asset)}</dd></div>
+          <div><dt>Most you get back for lateness</dt><dd>{formatCkb(order.guarantee, order.asset)}</dd></div>
+          <div><dt>Over 60 {order.unit}s late</dt><dd>{formatCkb(order.total, order.asset)} back</dd></div>
           {score.orders > 0 && <div><dt>This seller’s record</dt><dd>{`${score.onTime} of ${score.orders} on time`}</dd></div>}
         </dl>
         <button disabled={busy} onClick={() => act('pay')}>Hold payment</button>

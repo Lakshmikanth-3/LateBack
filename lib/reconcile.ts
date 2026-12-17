@@ -51,7 +51,7 @@ async function holdParts(context: Context, order: Order) {
       // Always look before acting: an earlier call may have worked even if its reply was lost.
       if ((await fiber.invoice(hash)) === null) {
         const expirySeconds = Math.ceil((order.hold_expires_at! - now()) / 1000);
-        await fiber.createHold({ hash, amount: part.amount, expirySeconds, description: `LateBack part ${part.position + 1}` });
+        await fiber.createHold({ hash, amount: part.amount, expirySeconds, description: `LateBack part ${part.position + 1}`, asset: order.asset });
       }
       if ((await fiber.payment(hash)) === null) await fiber.pay(hash);
       const [invoice, payment] = [await fiber.invoice(hash), await fiber.payment(hash)];
