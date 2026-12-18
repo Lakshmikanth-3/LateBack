@@ -8,7 +8,7 @@ import { formatCkb } from '@/lib/money.ts';
 export function SiteLinks() {
   return (
     <nav className="site-links" aria-label="More">
-      <Link href="/how">How it works on Fiber</Link><Link href="/network">Live network</Link><Link href="/orders">My orders</Link><Link href="/new">Create an order</Link>
+      <Link href="/business">For businesses</Link><Link href="/how">How it works on Fiber</Link><Link href="/network">Live network</Link><Link href="/orders">My orders</Link><Link href="/new">Create an order</Link>
     </nav>
   );
 }

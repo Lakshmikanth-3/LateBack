@@ -20,6 +20,8 @@ The payment is held on Fiber as 21 separate hold invoices: one main payment and 
 | `/new` | A seller creates an order: price, promised time, late guarantee, CKB or RUSD |
 | `/seller`, `/order`, `/staff` | The three private views of one order, each opened by its own link |
 | `/receipt` | Where every part of the money went, with each Fiber payment hash |
+| `/business` | For businesses: who it is for, 3-step setup, pricing, why customers trust it, honest limits |
+| `/sellers/<name>/badge` | A printable trust badge: the seller's promise, live on-time rate and a QR code to their record |
 | `/how` | How LateBack uses Fiber hold invoices, with a diagram and the channel numbers |
 | `/network` | Live channel balances, held payments against Fiber's 125 limit, and the latest finished orders |
 | `/orders` | My orders: every order opened on this device, with a seller summary |

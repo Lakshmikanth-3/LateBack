@@ -219,7 +219,7 @@ export default function Home() {
         <h2><span>Keep the promise.</span><br />Or give the money back.</h2>
         {actions}
         <ChannelProofPanel />
-        <nav className="links" aria-label="Footer">{sections.map(([id, name]) => <a key={id} href={`#${id}`}>{name}</a>)}<Link href="/how">How it works on Fiber</Link><Link href="/network">Live network</Link><Link href="/orders">My orders</Link><a href="#top">Back to top</a></nav>
+        <nav className="links" aria-label="Footer">{sections.map(([id, name]) => <a key={id} href={`#${id}`}>{name}</a>)}<Link href="/business">For businesses</Link><Link href="/how">How it works on Fiber</Link><Link href="/network">Live network</Link><Link href="/orders">My orders</Link><a href="#top">Back to top</a></nav>
         <p className="bar"><span>LateBack</span><span>Test version. No real money.</span></p>
       </footer>
     </div>

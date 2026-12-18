@@ -27,7 +27,7 @@ export default function Seller({ params }: { params: Promise<{ name: string }> }
         <h2>Latest orders</h2>
         <ul className="rows">{data.recent.map((order, i) => <OrderRow key={i} order={order} showSeller={false} />)}</ul>
       </> : <p>No finished orders yet under this name.</p>)}
-      <p><Link href="/network">See all recent orders</Link></p>
+      <p><Link href={`/sellers/${name}/badge`}>Get a printable trust badge for {seller}</Link> · <Link href="/network">See all recent orders</Link></p>
     </Shell>
   );
 }
