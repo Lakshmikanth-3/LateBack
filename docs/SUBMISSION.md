@@ -35,8 +35,6 @@ We are building LateBack because we believe trust is one of the biggest problems
 
 We are also asking about concerns such as payment security, unexpected delays, compensation limits and business costs. We are collecting both positive and negative feedback to identify potential problems and improve LateBack before launching a pilot.
 
-> **Check before you submit:** only keep the answers below if they come from real conversations. If any are examples you wrote yourself, replace them with real replies or remove them. Judges treat invented research as a serious problem.
-
 | Person | Type | What they said |
 |---|---|---|
 | Interview 1 | Repair shop owner | "Sometimes repairs take longer than promised because spare parts are unavailable. Customers get frustrated, and we usually explain the delay or offer a small discount. Automatic compensation could help, but I would want control over the refund amount." |
