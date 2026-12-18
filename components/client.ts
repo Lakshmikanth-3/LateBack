@@ -56,9 +56,11 @@ export function useOrder<T extends OrderView = OrderView>(id: string, suffix = '
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const offset = useRef(0);
+  const fastRef = useRef(true);
 
   const accept = useCallback((next: T) => {
     remember(next);
+    fastRef.current = next.fast;
     offset.current = next.now - Date.now();
     setNow(next.now);
     setOrder(next);
@@ -83,7 +85,7 @@ export function useOrder<T extends OrderView = OrderView>(id: string, suffix = '
         if (status && status < 500) return setLinkError(message);
         setOffline(true);
       }
-      timer = setTimeout(load, 1000);
+      timer = setTimeout(load, fastRef.current ? 1000 : 3000);
     };
     void load();
     const clock = setInterval(() => setNow(Date.now() + offset.current), 250);

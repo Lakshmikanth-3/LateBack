@@ -43,6 +43,13 @@ export default function How() {
     <Shell title="How it works on Fiber">
       <div className="prose">
         <h1>How LateBack uses Fiber</h1>
+        <div className="channel">
+          <p><strong>In plain words</strong></p>
+          <p>1. You pay, but the money waits in a safe middle place instead of going straight to the business.</p>
+          <p>2. Every minute (or hour) the business is late, a small part of it comes back to you, automatically.</p>
+          <p>3. When the job is done, the business gets what is left, instantly. Nobody has to ask for a refund.</p>
+          <p className="caption">The rest of this page explains how that works on Fiber, for the technically curious.</p>
+        </div>
         <p>Fiber is the payment channel network on CKB. LateBack uses one Fiber feature, the <strong>hold invoice</strong>: the customer’s money is locked in the channel, but it only reaches the seller when LateBack reveals a secret. If LateBack cancels the invoice instead, the money never leaves the customer.</p>
 
         <h2>One order is 21 hold invoices</h2>

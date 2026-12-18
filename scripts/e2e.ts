@@ -7,6 +7,7 @@ import type { Asset } from '../lib/money.ts';
 import { assetOf } from '../lib/fiber/assets.ts';
 import type { OrderView } from '../lib/orders.ts';
 import type { Unit } from '../lib/rules.ts';
+import { TEST_SELLER } from '../lib/stats.ts';
 
 const base = process.env.LATEBACK_URL ?? 'http://localhost:3000';
 /** npm run e2e -- RUSD runs the same orders in the stablecoin. */
@@ -38,7 +39,7 @@ async function order(name: string, promiseMinutes: number, arriveWhen: (view: Or
   console.log(`${name} (${asset})`);
   const before = await sellerBalance();
   const { id, links } = await call<{ id: string; links: Record<'customer' | 'staff' | 'seller', string> }>('/api/orders', '#',
-    { seller: 'Sample Repairs', item: `Test: ${name}`, total: 10 * SHANNONS, guarantee: 2 * SHANNONS, promiseMinutes, asset, ...time });
+    { seller: TEST_SELLER, item: `Test: ${name}`, total: 10 * SHANNONS, guarantee: 2 * SHANNONS, promiseMinutes, asset, ...time });
   const until = async (done: (view: OrderView) => boolean) => {
     for (let i = 0; i < 900; i++) {
       const view = await call<OrderView>(`/api/orders/${id}`, links.customer);

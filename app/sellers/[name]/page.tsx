@@ -24,6 +24,7 @@ export default function Seller({ params }: { params: Promise<{ name: string }> }
           <div><dt>Done late</dt><dd>{data.late}</dd></div>
           <div><dt>Not done in time</dt><dd>{data.missed}</dd></div>
         </dl>
+        {data.demo > 0 && <p className="caption">{data.demo} of these {data.finished} orders were sped-up demos, where a minute passes in seconds. They settled for real on Fiber testnet.</p>}
         <h2>Latest orders</h2>
         <ul className="rows">{data.recent.map((order, i) => <OrderRow key={i} order={order} showSeller={false} />)}</ul>
       </> : <p>No finished orders yet under this name.</p>)}

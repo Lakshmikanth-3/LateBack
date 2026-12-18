@@ -10,7 +10,7 @@ import type { OrderView } from '@/lib/orders.ts';
 type Loaded = SavedOrder & { view: OrderView | null };
 const roles = [['seller', 'As a seller'], ['customer', 'As a customer'], ['staff', 'As staff']] as const;
 const stateText: Record<string, string> = {
-  Created: 'Waiting for payment', Holding: 'Holding payment', Active: 'Running, on time', Late: 'Running late',
+  Created: 'Not paid yet', Holding: 'Holding payment', Active: 'Running, on time', Late: 'Running late',
   ArrivalClaimed: 'Waiting for the customer to answer', Delivered: 'Done', Cancelled: 'Cancelled',
 };
 
@@ -29,9 +29,8 @@ export default function MyOrders() {
   }, []);
 
   const selling = (orders ?? []).filter((order) => order.role === 'seller' && order.view);
-  const done = selling.filter((order) => order.view!.state === 'Delivered');
-  const sum = (pick: (view: OrderView) => number, asset: string) => selling.filter((o) => o.view!.asset === asset).reduce((total, o) => total + pick(o.view!), 0);
-  const coins = [...new Set(selling.map((order) => order.view!.asset))];
+  const businesses = [...new Set(selling.map((order) => order.seller))];
+  const offline = !!orders?.length && orders.every((order) => !order.view);
 
   return (
     <Shell title="My orders">
@@ -40,16 +39,25 @@ export default function MyOrders() {
       {orders === null ? <p role="status">Loading…</p> : !orders.length ? (
         <><p>No orders here yet. Create one, or open a link someone sent you.</p><Link className="button" href="/new">Create an order</Link></>
       ) : <>
-        {selling.length > 0 && <>
-          <h2>Your business</h2>
-          <dl className="stats">
-            <div><dt>Orders</dt><dd>{selling.length}</dd></div>
-            <div><dt>Done on time</dt><dd>{done.filter((o) => !o.view!.lateMinutes).length} of {done.length}</dd></div>
-            {coins.map((coin) => <div key={coin}><dt>Paid to you</dt><dd>{formatCkb(sum((v) => v.paid, coin), coin)}</dd></div>)}
-            {coins.map((coin) => <div key={`r${coin}`}><dt>Returned for lateness</dt><dd>{formatCkb(sum((v) => v.returned, coin), coin)}</dd></div>)}
-          </dl>
-          <p><Link href={`/sellers/${encodeURIComponent(selling[0].seller)}`}>See {selling[0].seller}’s public record</Link></p>
-        </>}
+        {offline && <p className="notice" role="status">LateBack can’t be reached right now, so these orders can’t be loaded. They are safe: try again in a minute.</p>}
+        {businesses.map((business) => {
+          const mine = selling.filter((order) => order.seller === business);
+          const done = mine.filter((order) => order.view!.state === 'Delivered');
+          const coins = [...new Set(mine.map((order) => order.view!.asset))];
+          const sum = (pick: (view: OrderView) => number, asset: string) => mine.filter((o) => o.view!.asset === asset).reduce((total, o) => total + pick(o.view!), 0);
+          return (
+            <section key={business} className="stack">
+              <h2>{business}</h2>
+              <dl className="stats">
+                <div><dt>Orders</dt><dd>{mine.length}</dd></div>
+                <div><dt>Done on time</dt><dd>{done.filter((o) => !o.view!.lateMinutes).length} of {done.length}</dd></div>
+                {coins.map((coin) => <div key={coin}><dt>Paid to you</dt><dd>{formatCkb(sum((v) => v.paid, coin), coin)}</dd></div>)}
+                {coins.map((coin) => <div key={`r${coin}`}><dt>Returned for lateness</dt><dd>{formatCkb(sum((v) => v.returned, coin), coin)}</dd></div>)}
+              </dl>
+              <p><Link href={`/sellers/${encodeURIComponent(business)}`}>Public on-time record for {business}</Link> · <Link href={`/sellers/${encodeURIComponent(business)}/badge`}>Trust badge</Link></p>
+            </section>
+          );
+        })}
         {roles.map(([role, title]) => {
           const mine = orders.filter((order) => order.role === role);
           if (!mine.length) return null;

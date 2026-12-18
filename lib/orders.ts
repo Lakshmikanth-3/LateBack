@@ -260,6 +260,6 @@ export type Receipt = ReturnType<typeof receipt>;
 /** This seller's finished orders. Cancelling after the promised time counts as missed. */
 export function onTimeScore(db: Db, seller: string) {
   return { ...db.prepare(`SELECT COUNT(*) AS orders, COALESCE(SUM(state = 'Delivered' AND arrival_at < promised_at + minute_ms), 0) AS onTime
-    FROM orders WHERE fiber_mode = 'testnet' AND seller = ? AND (state = 'Delivered' OR (state = 'Cancelled' AND clock_at > promised_at))`)
+    FROM orders WHERE fiber_mode = 'testnet' AND seller = ? AND item NOT LIKE 'Test:%' AND (state = 'Delivered' OR (state = 'Cancelled' AND clock_at > promised_at))`)
     .get(seller) } as { orders: number; onTime: number };
 }

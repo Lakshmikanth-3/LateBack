@@ -21,6 +21,8 @@ export default function Shop({ params }: { params: Promise<{ id: string }> }) {
         <Qr text={`${window.location.origin}${customer}`} label="Customer order link" />
         {demo && <Link className="button" href={customer}>Continue as the customer</Link>}
         <SendLink path={customer} label="Send link" quiet={!!demo} />
+        <a className="button quiet" target="_blank" rel="noreferrer"
+          href={`https://wa.me/?text=${encodeURIComponent(`${order.item} from ${order.seller}: ${formatCkb(order.total, order.asset)}, on time or your money comes back by itself. Hold your payment here: ${window.location.origin}${customer}`)}`}>Send on WhatsApp</a>
         {!demo && <a className="button quiet" href={customer} target="_blank" rel="noreferrer">Preview customer page</a>}
       </>}
       {order.state === 'Holding' && <><h1>Your customer is paying</h1><p role="status">{order.heldParts} of {order.partCount} parts held.</p></>}

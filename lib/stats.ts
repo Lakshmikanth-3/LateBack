@@ -3,6 +3,10 @@ import type { Asset } from './money.ts';
 import { lateMinutes } from './rules.ts';
 import type { Unit } from './rules.ts';
 
+/** The automated payment test uses this name. Its orders are real, but they are not a business, so public pages leave them out. */
+export const TEST_SELLER = 'LateBack test run';
+const NOT_TESTS = `o.seller <> '${TEST_SELLER}' AND o.item NOT LIKE 'Test:%'`;
+
 /** Fiber lets one channel carry 125 payments in flight at once. */
 export const IN_FLIGHT_LIMIT = 125;
 
@@ -13,7 +17,7 @@ const finished = `SELECT o.id, o.item, o.seller, o.asset, o.unit, o.total, o.sta
   COALESCE(SUM(CASE WHEN p.state = 'returned' THEN p.amount END), 0) AS returned,
   COALESCE(SUM(CASE WHEN p.state = 'paid' THEN p.amount END), 0) AS paid
   FROM orders o JOIN parts p ON p.order_id = o.id
-  WHERE o.fiber_mode = 'testnet' AND o.state IN ('Delivered', 'Cancelled') AND o.promised_at IS NOT NULL`;
+  WHERE o.fiber_mode = 'testnet' AND o.state IN ('Delivered', 'Cancelled') AND o.promised_at IS NOT NULL AND ${NOT_TESTS}`;
 
 /** Public facts about a finished order. Never ids or links, so nobody can open someone else's order. */
 const summary = (row: Row) => ({
@@ -51,6 +55,7 @@ export function sellerProfile(db: Db, seller: string) {
     seller, finished: orders.length,
     onTime: orders.filter((order) => order.delivered && order.late === 0).length,
     late: orders.filter((order) => order.delivered && order.late > 0).length,
+    demo: orders.filter((order) => order.fast).length,
     missed: orders.filter((order) => !order.delivered).length,
     recent: orders.slice(0, 20),
   };

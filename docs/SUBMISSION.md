@@ -1,4 +1,4 @@
-# LateBack: CKBoost submission draft
+# LateBack: CKBoost submission
 
 > **Before you submit:** the team's own text is in the Team, Market research, Product-market fit, Reaching users, How it uses Fiber and AI use sections. Read the remaining sections (Summary, Target audience, Technical breakdown, What works, Roadmap) and put them in your own words too. Then fill the video link.
 
