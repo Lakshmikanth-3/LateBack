@@ -70,6 +70,7 @@ Orders move money one way. When the demo customer has less than 110 CKB and no o
 | Payments held at once | 125 per channel, so at most 5 open orders of 21 parts. A long promise keeps its place until it ends |
 | Smallest payment | No minimum by default |
 | Channel reserve | 99 CKB locked on each side, plus 1 CKB for closing fees |
+| Channel size, explained | The on-chain channel cell holds 600 CKB: 500 from the customer node and 100 the seller node adds when it accepts. Each side keeps its 99 CKB reserve and 1 CKB fee, so about 400 CKB can move. That is the total the live panel shows |
 
 ## Trust and limits
 

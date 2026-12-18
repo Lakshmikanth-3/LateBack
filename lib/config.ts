@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { MAX_PRICE } from './rules.ts';
 
 // Next.js loads .env itself; the worker, scripts and tests rely on this.
 if (!process.env.LATEBACK_SECRET && existsSync('.env')) process.loadEnvFile('.env');
@@ -19,7 +20,7 @@ export const config = {
   customerRpc: process.env.FIBER_CUSTOMER_RPC ?? 'http://127.0.0.1:8227',
   sellerRpc: process.env.FIBER_SELLER_RPC ?? 'http://127.0.0.1:8237',
   fastMinuteMs: int('FAST_MINUTE_MS', 3000),
-  maxPriceCkb: int('MAX_PRICE_CKB', 100),
+  maxPriceCkb: int('MAX_PRICE_CKB', MAX_PRICE),
   // Fiber allows 125 payments in flight per channel; 5 orders x 21 parts = 105.
   maxOpenOrders: int('MAX_OPEN_ORDERS', 5),
   // Real-time orders can hold money for days, so a public demo keeps room for fast ones.

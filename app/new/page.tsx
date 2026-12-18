@@ -8,7 +8,7 @@ import { ExamplePicker } from '@/components/examples.tsx';
 import type { Example } from '@/components/examples.tsx';
 import { Problem, Shell } from '@/components/ui.tsx';
 import { formatCkb, parseCkb, splitGuarantee } from '@/lib/money.ts';
-import { MAX_PROMISE, PIECES } from '@/lib/rules.ts';
+import { MAX_PRICE, MAX_PROMISE, PIECES } from '@/lib/rules.ts';
 import type { Unit } from '@/lib/rules.ts';
 import type { Asset } from '@/lib/money.ts';
 
@@ -29,12 +29,13 @@ export default function NewOrder() {
   const set = (name: keyof typeof form) => (event: { target: { value: string } }) => setForm({ ...form, [name]: event.target.value });
   const total = parseCkb(form.price);
   const guarantee = parseCkb(form.guarantee);
-  const ready = total !== null && guarantee !== null && guarantee >= PIECES && guarantee < total;
+  const ready = total !== null && guarantee !== null && guarantee >= PIECES && guarantee < total && total <= MAX_PRICE * 100_000_000;
   const tenLate = ready ? splitGuarantee(guarantee, PIECES).slice(0, 10).reduce((a, b) => a + b, 0) : 0;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (total === null || guarantee === null) return setError('Enter the price and guarantee as numbers, like 50 or 12.5.');
+    if (total > MAX_PRICE * 100_000_000) return setError(`The price can be at most ${MAX_PRICE} ${asset} in this test version.`);
     setBusy(true);
     setError('');
     try {
@@ -68,7 +69,7 @@ export default function NewOrder() {
             {coins.map((coin) => <option key={coin} value={coin}>{coin === 'RUSD' ? 'RUSD (stablecoin)' : coin}</option>)}
           </select>
         </fieldset>}
-        <label>Price in {asset}<input value={form.price} onChange={set('price')} inputMode="decimal" required /></label>
+        <label>Price in {asset}<small>Up to {MAX_PRICE} {asset} in this test version.</small><input value={form.price} onChange={set('price')} inputMode="decimal" required /></label>
         <fieldset>
           <legend>Done within<small>Counted from when the customer’s payment is held. Up to 3 hours in minutes, or 7 days in hours.</small></legend>
           <div className="within">

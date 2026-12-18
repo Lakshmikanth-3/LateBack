@@ -4,11 +4,21 @@ import type { OrderView } from '@/lib/orders.ts';
 import type { Links } from './demo.tsx';
 
 async function request<T>(path: string, token: string | null, body?: object): Promise<T> {
-  const response = await fetch(path, {
+  const send = () => fetch(path, {
     method: body ? 'POST' : 'GET',
     headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(12_000),
   });
+  // A dropped connection or a gateway error means the request may never have arrived, so try twice more.
+  // Every action is safe to repeat: the server checks the order's state before it changes anything.
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    response = await send().catch(() => null);
+    if (response && response.status < 502) break;
+    await new Promise((done) => setTimeout(done, 1000 * (attempt + 1)));
+  }
+  if (!response) throw new Error('Could not reach the server. Check your internet and try again.');
   const data = (await response.json().catch(() => ({}))) as T & { error?: string };
   if (!response.ok) throw Object.assign(new Error(data.error ?? 'Could not reach the server. Try again.'), { status: response.status });
   return data;
@@ -45,6 +55,9 @@ export function useOrder<T extends OrderView = OrderView>(id: string, suffix = '
       try {
         const next = await request<T>(`/api/orders/${id}${suffix}`, linkToken());
         if (stopped) return;
+        const page = window.location.pathname.split('/')[1];
+        const expected = ({ seller: 'seller', order: 'customer', staff: 'staff' } as Record<string, string>)[page];
+        if (expected && next.role !== expected) return setLinkError('This link is for a different view of the order.');
         accept(next);
         if (next.finished && suffix) return;
       } catch (problem) {

@@ -40,3 +40,6 @@ export function judge(clock: Clock, now: number): Verdict {
   if (now > clock.cutoffAt) return { kind: 'cutoff' };
   return { kind: 'running', late: now > clock.promisedAt, pieces: piecesToReturn(clock.promisedAt, now, clock.minuteMs) };
 }
+
+/** The most an order can cost, in whole coins. The demo wallets hold a few hundred test CKB. */
+export const MAX_PRICE = 100;

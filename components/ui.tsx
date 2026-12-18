@@ -124,7 +124,10 @@ export function LiveStatus({ order, now }: { order: OrderView; now: number }) {
   }
   if (now > order.promisedAt!) {
     return <div className="status late"><OrderTimer order={order} flowing /><p>Past the promised time</p><h1 className="big">{order.lateMinutes || 'Under 1'} {short[order.unit]} late</h1>
-      <p><strong>{formatCkb(order.returned, order.asset)} returned</strong> to the customer</p></div>;
+      <p><strong>{formatCkb(order.returned, order.asset)} returned</strong> to the customer</p>
+      {order.cutoffAt && <p>{order.lateMinutes >= order.pieces.length
+        ? <>All late pieces are back. <strong>The whole {formatCkb(order.total, order.asset)} comes back in {countdown(order.cutoffAt, now, order)}</strong> unless it’s done first.</>
+        : <>Done after {countdown(order.cutoffAt, now, order)} more? Then the whole {formatCkb(order.total, order.asset)} comes back.</>}</p>}</div>;
   }
   return <div className="status"><OrderTimer order={order} /><p>Due in</p><h1 className="big" role="timer">{countdown(order.promisedAt!, now, order)}</h1>
     <p>Promised by {clockTime(order.promisedAt!, order)}</p></div>;
