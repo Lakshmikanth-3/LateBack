@@ -1,0 +1,15 @@
+[Unit]
+Description=LateBack fiber
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=lateback
+WorkingDirectory=/home/lateback/app
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/node scripts/fiber.ts start
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=LateBack web
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=lateback
+WorkingDirectory=/home/lateback/app
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,15 @@
+[Unit]
+Description=LateBack worker
+After=network-online.target lateback-fiber.service
+Wants=network-online.target
+[Service]
+User=lateback
+WorkingDirectory=/home/lateback/app
+Environment=NODE_ENV=production
+ExecStart=/usr/local/bin/node --disable-warning=ExperimentalWarning worker/main.ts
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+[Install]
+WantedBy=multi-user.target
