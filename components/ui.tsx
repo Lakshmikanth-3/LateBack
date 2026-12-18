@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { formatCkb } from '@/lib/money.ts';
+import { SiteLinks } from './pages.tsx';
 import type { OrderView } from '@/lib/orders.ts';
 import type { Unit } from '@/lib/rules.ts';
 import { DemoBar } from './demo.tsx';
@@ -30,9 +31,7 @@ export function Shell({ order, offline, title, children }: { order?: OrderView |
       {order && <DemoBar order={order} />}
       {offline && <p className="notice" role="status">Connection lost. Trying again. Your order is still running.</p>}
       <main>{children}</main>
-      {order && (
-        <footer>Real payments on Fiber testnet, with test money that has no real value.</footer>
-      )}
+      <footer>{order && <p>Real payments on Fiber testnet, with test money that has no real value.</p>}<SiteLinks /></footer>
     </div>
   );
 }

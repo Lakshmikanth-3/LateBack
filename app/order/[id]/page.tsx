@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { use } from 'react';
 import { useOrder } from '@/components/client.ts';
 import { Finished, LiveStatus, Problem, Qr, Shell, Stubs, Waiting, countdown, units } from '@/components/ui.tsx';
@@ -18,7 +19,7 @@ export default function CustomerOrder({ params }: { params: Promise<{ id: string
           <div><dt>Back for each late {order.unit}</dt><dd>{formatCkb(Math.floor(order.guarantee / order.pieces.length), order.asset)}</dd></div>
           <div><dt>Most you get back for lateness</dt><dd>{formatCkb(order.guarantee, order.asset)}</dd></div>
           <div><dt>Over 60 {order.unit}s late</dt><dd>{formatCkb(order.total, order.asset)} back</dd></div>
-          {score.orders > 0 && <div><dt>This seller’s record</dt><dd>{`${score.onTime} of ${score.orders} on time`}</dd></div>}
+          {score.orders > 0 && <div><dt>This seller’s record</dt><dd><Link href={`/sellers/${encodeURIComponent(order.seller)}`}>{`${score.onTime} of ${score.orders} on time`}</Link></dd></div>}
         </dl>
         <button disabled={busy} onClick={() => act('pay')}>Hold payment</button>
         <Problem text={error} />

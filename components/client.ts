@@ -31,6 +31,22 @@ export const readOrder = (id: string, link: string) => request<OrderView>(`/api/
 /** The private part of the link sits after "#", so it never reaches server logs. */
 const linkToken = () => window.location.hash.slice(1);
 
+export type SavedOrder = { id: string; role: OrderView['role']; link: string; item: string; seller: string; savedAt: number };
+const SAVED = 'lateback-orders';
+
+/** Orders opened in this browser, newest first. Kept on this device only, never sent anywhere. */
+export const savedOrders = (): SavedOrder[] => JSON.parse(localStorage.getItem(SAVED) ?? '[]') as SavedOrder[];
+
+function remember(order: OrderView) {
+  if (window.location.pathname.startsWith('/receipt')) return;
+  const link = window.location.pathname + window.location.hash;
+  const rest = savedOrders().filter((saved) => !(saved.id === order.id && saved.role === order.role));
+  const entry = { id: order.id, role: order.role, link, item: order.item, seller: order.seller, savedAt: Date.now() };
+  localStorage.setItem(SAVED, JSON.stringify([entry, ...rest].slice(0, 60)));
+}
+
+export const forgetOrders = () => localStorage.removeItem(SAVED);
+
 /** Loads an order every second. `now` follows the server clock, never the phone's. */
 export function useOrder<T extends OrderView = OrderView>(id: string, suffix = '') {
   const [order, setOrder] = useState<T | null>(null);
@@ -42,6 +58,7 @@ export function useOrder<T extends OrderView = OrderView>(id: string, suffix = '
   const offset = useRef(0);
 
   const accept = useCallback((next: T) => {
+    remember(next);
     offset.current = next.now - Date.now();
     setNow(next.now);
     setOrder(next);

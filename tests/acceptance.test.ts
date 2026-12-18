@@ -280,6 +280,25 @@ test('a stablecoin order holds every part in RUSD and shows RUSD', async () => {
   assert.throws(() => orders.createOrder(s.db, { seller: 'T', unit: 'minute', asset: 'USD' as 'RUSD', item: 'X', total: 50 * CKB, guarantee: 10 * CKB, promiseMinutes: 5, fast: false }), /CKB or RUSD/);
 });
 
+test('the live network and seller pages count finished orders, without exposing order links', async () => {
+  const s = setup();
+  const { networkStats, sellerProfile } = await import('../lib/stats.ts');
+  const promised = await s.start();
+  s.clock.now = promised + 3 * MIN + 1;
+  const { id } = s.db.prepare('SELECT id FROM orders').get() as { id: string };
+  orders.confirmArrival(s.db, id, arrivalCode(id), s.clock.now);
+  await s.tick();
+  const stats = networkStats(s.db);
+  assert.equal(stats.finishedOrders, 1);
+  assert.equal(stats.heldParts, 0);
+  assert.equal(stats.recent[0].late, 3);
+  assert.equal(stats.recent[0].returned + stats.recent[0].paid, 50 * CKB);
+  assert.ok(!JSON.stringify(stats).includes(id));
+  const profile = sellerProfile(s.db, 'Test Repairs');
+  assert.deepEqual([profile.finished, profile.onTime, profile.late, profile.missed], [1, 0, 1, 0]);
+  assert.equal(sellerProfile(s.db, 'Nobody').finished, 0);
+});
+
 test('a database from the first release is upgraded, and its orders still read correctly', () => {
   const db = openDb(':memory:');
   const path = join(mkdtempSync(join(tmpdir(), 'lateback-')), 'old.db');
