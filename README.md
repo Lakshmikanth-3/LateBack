@@ -12,6 +12,19 @@ The payment is held on Fiber as 21 separate hold invoices: one main payment and 
 - **A late piece never reaches the seller.** A hold invoice keeps the money locked until LateBack releases or cancels it, so a returned piece is not a refund the seller must agree to. Cards and bank transfers can only refund after the money has moved.
 - **Anyone can check it.** The two nodes share a real channel on CKB testnet. Its funding transaction is linked live on the home page and on every receipt, next to each invoice's payment hash.
 
+## Pages
+
+| Page | What it is for |
+|---|---|
+| `/` | The idea in one screen, a live example and a one-minute demo |
+| `/new` | A seller creates an order: price, promised time, late guarantee, CKB or RUSD |
+| `/seller`, `/order`, `/staff` | The three private views of one order, each opened by its own link |
+| `/receipt` | Where every part of the money went, with each Fiber payment hash |
+| `/how` | How LateBack uses Fiber hold invoices, with a diagram and the channel numbers |
+| `/network` | Live channel balances, held payments against Fiber's 125 limit, and the latest finished orders |
+| `/orders` | My orders: every order opened on this device, with a seller summary |
+| `/sellers/<name>` | A business's public on-time record, built from how its payments settled |
+
 ## Run it
 
 Needs Node 22.18 or newer.
