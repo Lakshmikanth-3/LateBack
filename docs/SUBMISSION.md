@@ -1,6 +1,6 @@
 # LateBack: CKBoost submission
 
-> **Before you submit:** the team's own text is in the Team, Market research, Product-market fit, Reaching users, How it uses Fiber and AI use sections. Read the remaining sections (Summary, Target audience, Technical breakdown, What works, Roadmap) and put them in your own words too. Then fill the video link.
+> **Before you submit:** the team's own text is in the Team, Market research, Product-market fit, Reaching users, How it uses Fiber and AI use sections. Read the remaining sections (Summary, Target audience, Technical breakdown, What works, Roadmap) and put them in your own words too.
 
 ## Project summary
 
@@ -20,7 +20,7 @@ We are building LateBack because we believe trust is one of the biggest problems
 ## Links
 
 - Hosted product: https://lateback.centralindia.cloudapp.azure.com (real Fiber testnet payments, always on)
-- Video: TODO: upload data/video/lateback-demo.mp4 (1 min 46 s) and paste the link
+- Video: https://youtu.be/lulo77VFB9E
 - Code: https://github.com/Lakshmikanth-3/LateBack (public)
 
 ## Target audience

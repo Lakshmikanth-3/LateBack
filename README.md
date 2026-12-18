@@ -5,6 +5,7 @@
 | | |
 |---|---|
 | Live app | https://lateback.centralindia.cloudapp.azure.com |
+| Video | https://youtu.be/lulo77VFB9E |
 | Project report | [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) |
 | Submission | [docs/SUBMISSION.md](docs/SUBMISSION.md) |
 | Channel on CKB testnet | [funding transaction 0x19a7b2…5968](https://testnet.explorer.nervos.org/transaction/0x19a7b2ed62f51ebdd36f1811db46d42c89b0d8263e8b3d7149fcf33111dc5968) |

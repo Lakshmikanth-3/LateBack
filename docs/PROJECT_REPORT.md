@@ -8,7 +8,7 @@
 | Team | Team LateBack: Lakshmikanth (product and development), Khalid (frontend developer) |
 | Live product | https://lateback.centralindia.cloudapp.azure.com |
 | Code | https://github.com/Lakshmikanth-3/LateBack (public) |
-| Video | TODO: YouTube link |
+| Video | https://youtu.be/lulo77VFB9E |
 | Network | Fiber Network on CKB testnet (fnn v0.10.1) |
 
 ---
