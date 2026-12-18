@@ -1,6 +1,6 @@
 # LateBack: CKBoost submission draft
 
-> **Draft. Do not paste as is.** CKBoost rejects unedited AI text. Rewrite it in your own words and fill in every `TODO`.
+> **Draft. Do not paste as is.** CKBoost's rules say "Do not submit unedited AI generated content". Read each section, then say it the way you would explain it to a friend: change the wording, add your own reasons and examples, and cut anything you don't believe. Fill in every `TODO`. Places marked **[You]** need something only you know.
 
 ## Project summary
 
@@ -10,7 +10,12 @@ The customer's payment is held on Fiber, not sent. Part of it is split into 20 p
 
 ## Team
 
-TODO: team name, members and roles
+**Team LateBack**
+
+- Lakshmikanth (GitHub: Lakshmikanth-3): product and development
+- Khalid: TODO his role, for example user research and outreach
+
+**[You]** One line on why the two of you are building this.
 
 ## Links
 
@@ -47,12 +52,27 @@ What we plan to test: a small business offers a late guarantee it can afford, an
 
 ## Reaching and onboarding users
 
-1. Start with 5 small businesses in one area, from different trades.
-2. Give them an "On time, or your money comes back" badge with a QR code for their quotes, vans and shop windows.
-3. The seller creates an order in five fields and sends a link. Nobody installs an app.
-4. Each customer who scans the badge sees the product.
+**First market: small service businesses in one Indian city** that already take orders on WhatsApp and promise a time: appliance and phone repair, local couriers, tailors, and freelance designers. They compete on trust, and a broken time promise is their most common complaint.
 
-**Main barrier:** a real customer needs a Fiber wallet with money in it. In this version a demo wallet pays for them.
+**Plan for the first 90 days**
+
+| Weeks | Step | Target |
+|---|---|---|
+| 1–2 | Interview 10 business owners and 20 customers in our city, using the messages in OUTREACH.md | Confirm which trade feels the pain most |
+| 3–6 | Pilot with 5 businesses from that trade. We set them up in person: one order link, a printed "On time, or your money comes back" QR badge for the counter, van or quote | 100 real orders, no fee |
+| 7–12 | Each badge links to the seller's public on-time record (/sellers/name). Happy customers see it, and other businesses ask for it | 25 businesses, 1,000 orders |
+
+**Why it can spread by itself:** every order sends a link to a customer, and every badge shows a public on-time record. Each order is an advert for the seller and for LateBack.
+
+**Where we find businesses:** local WhatsApp trader groups, repair markets, college-area shops (students are fast early customers), and listing sites where these businesses already advertise.
+
+**Pricing (to test in the pilot):** free during the pilot. Then 1% of what the seller receives, so LateBack only earns when the seller is paid, and it earns most when they are on time.
+
+**Onboarding:** the seller fills in 5 fields and shares a link on WhatsApp. The customer opens it in any phone browser. Nobody installs an app.
+
+**Main barrier:** a real customer needs a Fiber wallet holding funds. In this version a demo wallet pays for them. Next, we connect an existing Fiber wallet and price orders in the RUSD stablecoin, so prices don't move with CKB.
+
+**[You]** Name the first area or market you would visit, and one business you already know there.
 
 ## How it uses Fiber
 
@@ -101,4 +121,6 @@ Payment holding may be regulated. We will get legal advice before using real mon
 
 ## AI use
 
-TODO: confirm the list of tools (Claude Code was used) and claim the allowance (up to $20), if you want it. AI tools helped write the code, tests and this draft.
+AI tools used: Claude Code (Anthropic), for writing and reviewing code and tests, testing the app in the browser, and drafting documents that we then edited.
+
+**AI allowance claim:** TODO the amount, up to $20, matching what you actually paid (for example a Claude subscription for the hackathon period). Keep the receipt or invoice ready in case the organisers ask for it.
