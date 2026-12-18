@@ -250,3 +250,7 @@ The app needs one always-on machine with a lasting disk, because the Fiber nodes
 
 - Copy `.env`, `fiber/` and `data/` to the machine, and stop the old copy first. Running the same wallets in two places can lose the channel's money.
 - Expose only the web app, behind HTTPS; phones block the camera without it. Never expose ports 8227 or 8237.
+
+## License
+
+[MIT](LICENSE)
