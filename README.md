@@ -1,21 +1,138 @@
+<div align="center">
+
 # LateBack
 
-**On time, or your money comes back by itself.** Built on Fiber Network for the CKBoost *Show Me the Use Case* hackathon.
+**On time, or your money comes back by itself.**
+
+A payment that follows the promised time, built on **Fiber Network** (CKB) for the CKBoost *Show Me the Use Case* hackathon.
+
+[**Live app**](https://lateback.centralindia.cloudapp.azure.com) · [**Demo video**](https://youtu.be/lulo77VFB9E) · [**On-chain proof**](#on-chain-proof) · [**Project report**](docs/PROJECT_REPORT.md) · [**Submission**](docs/SUBMISSION.md)
+
+[![LateBack demo video](https://img.youtube.com/vi/lulo77VFB9E/maxresdefault.jpg)](https://youtu.be/lulo77VFB9E)
+
+*Click to watch the demo (about 4 minutes, with captions).*
+
+</div>
 
 | | |
 |---|---|
-| Live app | https://lateback.centralindia.cloudapp.azure.com |
-| Video | https://youtu.be/lulo77VFB9E |
-| Project report | [docs/PROJECT_REPORT.md](docs/PROJECT_REPORT.md) |
-| Submission | [docs/SUBMISSION.md](docs/SUBMISSION.md) |
-| Channel on CKB testnet | [funding transaction 0x19a7b2…5968](https://testnet.explorer.nervos.org/transaction/0x19a7b2ed62f51ebdd36f1811db46d42c89b0d8263e8b3d7149fcf33111dc5968) |
+| Live app | https://lateback.centralindia.cloudapp.azure.com (Fiber testnet) |
+| Demo video | https://youtu.be/lulo77VFB9E |
+| Channel funding on CKB testnet | [0x19a7b2…5968](https://testnet.explorer.nervos.org/transaction/0x19a7b2ed62f51ebdd36f1811db46d42c89b0d8263e8b3d7149fcf33111dc5968) (block 23,408,554) |
+| Live network page | https://lateback.centralindia.cloudapp.azure.com/network |
 | Team | Lakshmikanth (product and development), Khalid (frontend developer) |
+
+## The idea
 
 Every business promises a time, but customers usually pay the same when that promise is broken. LateBack makes the payment follow the promise. It works for any job with a promised time: a visit, a repair, a parcel, a finished piece of work.
 
-The payment is held on Fiber as 21 separate hold invoices: one main payment and 20 late pieces. Each full minute late cancels one piece, so it returns to the customer. For promises made in hours, it is one piece per hour. When the job is done, the rest is settled to the seller.
+The payment is held on Fiber as 21 separate hold invoices: one main payment and 20 late pieces.
+
+- **On time:** the seller receives everything.
+- **Late:** each full late minute (or hour, for longer promises) returns one piece to the customer.
+- **60 units late:** everything still held returns to the customer.
+
+Nobody has to ask for a refund or argue.
 
 **Try it in one minute:** open the live app, press **Create an order**, tick **Fast demo**, and follow the seller, customer and staff links. The receipt shows where every part of the money went.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Users["People (phone browser)"]
+        S[Seller]
+        C[Customer]
+        T[Staff]
+    end
+
+    subgraph Server["Azure server (Caddy HTTPS)"]
+        W["Web app<br/>Next.js + API"]
+        DB[("SQLite<br/>orders, parts,<br/>final decisions")]
+        K["Worker<br/>(the clock)"]
+    end
+
+    subgraph Fiber["Fiber Network testnet (fnn v0.10.1)"]
+        CN["Customer node"]
+        SN["Seller node"]
+        CN <== "payment channel<br/>600 CKB" ==> SN
+    end
+
+    L1[("CKB testnet<br/>Layer 1")]
+
+    S & C & T -->|private links| W
+    W <--> DB
+    K <--> DB
+    W -->|new_invoice| SN
+    W -->|send_payment| CN
+    K -->|settle_invoice /<br/>cancel_invoice| SN
+    CN & SN -. channel funding tx .-> L1
+```
+
+- **Web app:** separate private links for the seller, the customer and staff; creates the 21 invoices and pays them from the customer node.
+- **SQLite:** records a "pay" or "return" decision for each part. A database trigger makes every decision final.
+- **Worker:** the always-on clock. It carries out each decision on Fiber and checks the invoice first, so a restart never acts twice.
+- **Fiber nodes:** the money only ever moves inside the channel. CKB Layer 1 is touched only to open the channel.
+
+## How an order works
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Seller
+    actor Customer
+    actor Staff
+    participant App as LateBack (web + worker)
+    participant Fiber as Fiber nodes
+
+    Seller->>App: Create order (price, promised time, guarantee)
+    App->>Fiber: new_invoice x21 (1 main + 20 late pieces)
+    App-->>Seller: 3 private links (seller, customer, staff)
+    Customer->>App: Hold payment
+    App->>Fiber: send_payment x21
+    Fiber-->>App: all 21 held (get_invoice = Received)
+    Note over App: clock starts
+    loop each full late minute or hour
+        App->>Fiber: cancel_invoice (1 piece)
+        Fiber-->>Customer: piece returned
+    end
+    alt Job done
+        Staff->>App: Enter customer's one-time code
+        App->>Fiber: settle_invoice (main + remaining pieces)
+        Fiber-->>Seller: paid
+    else 60 units late
+        App->>Fiber: cancel_invoice (everything still held)
+        Fiber-->>Customer: full payment returned
+    end
+    App-->>Customer: Receipt with every Fiber payment hash
+```
+
+```mermaid
+flowchart TD
+    A[Order created] --> B[Customer holds payment<br/>21 hold invoices locked]
+    B --> C{Job finished<br/>on time?}
+    C -- Yes --> D[Seller receives 100%]
+    C -- No --> E[1 piece returns per<br/>full late minute or hour]
+    E --> F{Finished before<br/>60 units late?}
+    F -- Yes --> G[Seller receives the rest]
+    F -- No --> H[Customer gets everything back]
+```
+
+## On-chain proof
+
+Everything runs on real Fiber testnet nodes with a channel funded on CKB testnet.
+
+| Proof | Link |
+|---|---|
+| Channel funding transaction (600 CKB cell, block 23,408,554) | [testnet.explorer.nervos.org/transaction/0x19a7b2…5968](https://testnet.explorer.nervos.org/transaction/0x19a7b2ed62f51ebdd36f1811db46d42c89b0d8263e8b3d7149fcf33111dc5968) |
+| Live channel balances and held payments | https://lateback.centralindia.cloudapp.azure.com/network |
+| Live numbers (JSON) | https://lateback.centralindia.cloudapp.azure.com/api/stats |
+| Every receipt | Lists each part (paid or returned) with its Fiber payment hash |
+| Fiber code | [lib/fiber/](lib/fiber/) |
+
+**Testnet results so far:** 86 finished orders, 1,911 settled payment parts, 2,016.6 CKB paid to sellers and 293.4 CKB returned to customers for lateness.
+
+> Fiber payments inside a channel are off-chain, so individual hold invoices do not appear on the explorer. The explorer proves the channel; the receipts and `/network` prove each payment.
 
 ## Why it needs Fiber
 
