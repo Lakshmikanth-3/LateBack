@@ -2,7 +2,7 @@
 
 Copy one message, change the name, and send it on WhatsApp or Telegram. Each one explains the project in plain words, so people can answer without a call. A short call is still better if they agree.
 
-Live demo (check it opens before you send): https://contributor-validity-probability-fingers.trycloudflare.com
+Live demo (check it opens before you send): https://lateback.centralindia.cloudapp.azure.com
 Video: add your YouTube link once it's uploaded.
 
 ---

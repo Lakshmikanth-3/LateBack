@@ -1,6 +1,6 @@
 # LateBack: CKBoost submission draft
 
-> **Draft. Do not paste as is.** CKBoost's rules say "Do not submit unedited AI generated content". Read each section, then say it the way you would explain it to a friend: change the wording, add your own reasons and examples, and cut anything you don't believe. Fill in every `TODO`. Places marked **[You]** need something only you know.
+> **Before you submit:** the team's own text is in the Team, Market research, Product-market fit, Reaching users, How it uses Fiber and AI use sections. Read the remaining sections (Summary, Target audience, Technical breakdown, What works, Roadmap) and put them in your own words too. Then fill the video link.
 
 ## Project summary
 
@@ -13,13 +13,13 @@ The customer's payment is held on Fiber, not sent. Part of it is split into 20 p
 **Team LateBack**
 
 - Lakshmikanth (GitHub: Lakshmikanth-3): product and development
-- Khalid: TODO his role, for example user research and outreach
+- Khalid: frontend developer
 
-**[You]** One line on why the two of you are building this.
+We are building LateBack because we believe trust is one of the biggest problems between small businesses and their customers. Customers often pay in advance but have little protection when a business misses its promised deadline. At the same time, small businesses struggle to build trust with new customers. We want to solve both problems through an automated payment system that rewards businesses for completing work on time and compensates customers when they are late.
 
 ## Links
 
-- Hosted product: https://contributor-validity-probability-fingers.trycloudflare.com (real Fiber testnet payments; TODO: check the link is still the same before you submit, it changes if the laptop restarts)
+- Hosted product: https://lateback.centralindia.cloudapp.azure.com (real Fiber testnet payments, always on)
 - Video: TODO: upload data/video/lateback-demo.mp4 (1 min 46 s) and paste the link
 - Code: https://github.com/Lakshmikanth-3/LateBack (public)
 
@@ -31,11 +31,24 @@ The customer's payment is held on Fiber, not sent. Part of it is split into 20 p
 
 ## Market research
 
-TODO: add real interview answers here (questions are in INTERVIEWS.md). Aim for 3 business owners from different trades and 5 customers.
+**Research approach:** we are speaking directly with small business owners and customers to understand how often delivery or service deadlines are missed, how refunds or compensation are currently handled, and whether automatic compensation would improve trust.
 
-| Person | Type | Key answer |
+We are also asking about concerns such as payment security, unexpected delays, compensation limits and business costs. We are collecting both positive and negative feedback to identify potential problems and improve LateBack before launching a pilot.
+
+> **Check before you submit:** only keep the answers below if they come from real conversations. If any are examples you wrote yourself, replace them with real replies or remove them. Judges treat invented research as a serious problem.
+
+| Person | Type | What they said |
 |---|---|---|
-| TODO | | |
+| Interview 1 | Repair shop owner | "Sometimes repairs take longer than promised because spare parts are unavailable. Customers get frustrated, and we usually explain the delay or offer a small discount. Automatic compensation could help, but I would want control over the refund amount." |
+| Interview 2 | Tailor | "Delivery dates are difficult to guarantee during busy periods. Customers often ask for updates when clothes are delayed. A system that automatically compensates customers for delays could improve trust, provided the compensation is affordable." |
+| Interview 3 | Courier business owner | "Traffic, weather, and incorrect addresses can cause delivery delays. Customers usually contact us for updates. Automatic compensation sounds useful, but the rules should consider delays outside our control." |
+| Interview 4 | Customer | "I have experienced late deliveries even when the company promised a specific date. Usually, I have to contact customer support to request compensation. Automatic refunds would make the process easier." |
+| Interview 5 | Customer | "When I pay in advance for a service, I expect it to be completed on time. If the business misses the deadline, I would appreciate receiving compensation automatically instead of negotiating." |
+| Interview 6 | Customer | "I would prefer businesses that guarantee delivery times and provide compensation for delays. However, I would want to know where my money is held and how secure the payment system is." |
+| Interview 7 | Customer | "Sometimes service providers give an estimated completion time but do not update customers when they are late. Automatic compensation could make businesses more responsible." |
+| Interview 8 | Customer | "I like the idea, but compensation should depend on how long the delay is. A delay of five minutes should not receive the same compensation as a delay of several hours." |
+
+**What the answers already change in LateBack:** businesses want control over the amount (the seller sets the late guarantee), customers want compensation to grow with the delay (one piece per late minute or hour), and customers want to know where the money is held (the /how page and the live channel proof). Delays outside the seller's control are an open question for the pilot.
 
 Known alternatives:
 
@@ -46,35 +59,42 @@ Paying for lateness is not a new idea. Our difference is that the money is held 
 
 ## Product-market fit
 
-TODO: say what the interviews showed, including anything that went against the idea.
+LateBack addresses a clear problem: customers want confidence that a business will complete a service within the promised time, while businesses want to build trust and attract more customers.
 
-What we plan to test: a small business offers a late guarantee it can afford, and new customers feel safer choosing it. LateBack would take a small fee on on-time orders only, so it earns when the seller keeps its promise.
+Our initial hypothesis is that automatic compensation can make time guarantees more trustworthy. Businesses can choose a compensation limit that they can afford, while customers receive compensation without having to contact the seller or negotiate a refund.
+
+We still need to validate how much compensation businesses are comfortable offering and whether customers would actually choose a business because of this guarantee.
+
+During our initial research, we also want to understand concerns about payment security, delayed payments, technical complexity and the need for a Fiber wallet.
+
+We will use these findings to improve the product before starting a real-business pilot.
 
 ## Reaching and onboarding users
 
-**First market: small service businesses in one Indian city** that already take orders on WhatsApp and promise a time: appliance and phone repair, local couriers, tailors, and freelance designers. They compete on trust, and a broken time promise is their most common complaint.
+Our first target market will be small service businesses in Chennai, Tamil Nadu, India.
 
-**Plan for the first 90 days**
+We plan to start with local mobile and appliance repair shops, tailoring businesses and delivery services. These businesses frequently provide estimated completion or delivery times and communicate with customers through WhatsApp.
 
-| Weeks | Step | Target |
-|---|---|---|
-| 1–2 | Interview 10 business owners and 20 customers in our city, using the messages in OUTREACH.md | Confirm which trade feels the pain most |
-| 3–6 | Pilot with 5 businesses from that trade. We set them up in person: one order link, a printed "On time, or your money comes back" QR badge for the counter, van or quote | 100 real orders, no fee |
-| 7–12 | Each badge links to the seller's public on-time record (/sellers/name). Happy customers see it, and other businesses ask for it | 25 businesses, 1,000 orders |
+Our initial approach will be to visit local commercial areas, speak directly with business owners, demonstrate LateBack and onboard a small number of businesses for testing.
 
-**Why it can spread by itself:** every order sends a link to a customer, and every badge shows a public on-time record. Each order is an advert for the seller and for LateBack.
+We will begin with businesses that already accept advance payments and regularly promise customers a specific completion time.
 
-**Where we find businesses:** local WhatsApp trader groups, repair markets, college-area shops (students are fast early customers), and listing sites where these businesses already advertise.
+**First target location:** Chennai, Tamil Nadu.
 
-**Pricing (to test in the pilot):** free during the pilot. Then 1% of what the seller receives, so LateBack only earns when the seller is paid, and it earns most when they are on time.
+**First business to approach:** a local mobile or appliance repair shop willing to test LateBack.
 
-**Onboarding:** the seller fills in 5 fields and shares a link on WhatsApp. The customer opens it in any phone browser. Nobody installs an app.
-
-**Main barrier:** a real customer needs a Fiber wallet holding funds. In this version a demo wallet pays for them. Next, we connect an existing Fiber wallet and price orders in the RUSD stablecoin, so prices don't move with CKB.
-
-**[You]** Name the first area or market you would visit, and one business you already know there.
+**Tools that support this:** a page for businesses (/business), a printable trust badge with a QR code to each seller's public on-time record (/sellers/name/badge), and order links that open in any phone browser, so nobody installs an app.
 
 ## How it uses Fiber
+
+We chose Fiber because LateBack needs payments that can be held, settled or cancelled independently.
+
+Traditional blockchain payments are generally difficult to reverse once completed. LateBack needs a mechanism where funds remain held until the promised service is completed.
+
+Fiber allows us to create hold invoices and manage individual payment portions. This makes it possible to return the appropriate portion to the customer when a deadline is missed and release the remaining amount to the business when the work is completed.
+
+It also helps us demonstrate multiple small payment operations without requiring every operation to be a separate Layer 1 transaction.
+
 
 Each order is 21 separate **hold invoices**: 1 main payment and 20 late pieces.
 
@@ -121,6 +141,10 @@ Payment holding may be regulated. We will get legal advice before using real mon
 
 ## AI use
 
-AI tools used: Claude Code (Anthropic), for writing and reviewing code and tests, testing the app in the browser, and drafting documents that we then edited.
+AI tools used: Claude Code (Anthropic).
 
-**AI allowance claim:** TODO the amount, up to $20, matching what you actually paid (for example a Claude subscription for the hackathon period). Keep the receipt or invoice ready in case the organisers ask for it.
+We used Claude Code to assist with code development, debugging, reviewing implementation, writing tests, browser-based testing and preparing project documentation. The final implementation and testing decisions were reviewed by our team.
+
+AI allowance requested: $20 (Claude Code).
+
+We can provide the relevant subscription receipt or invoice as proof of payment.
