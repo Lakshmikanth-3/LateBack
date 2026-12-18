@@ -14,7 +14,7 @@ TODO: team name, members and roles
 
 ## Links
 
-- Hosted product: https://regard-bloom-researchers-carlo.trycloudflare.com (real Fiber testnet payments; TODO: check the link is still the same before you submit, it changes if the laptop restarts)
+- Hosted product: https://contributor-validity-probability-fingers.trycloudflare.com (real Fiber testnet payments; TODO: check the link is still the same before you submit, it changes if the laptop restarts)
 - Video: TODO: upload data/video/lateback-demo.mp4 (1 min 46 s) and paste the link
 - Code access for judges: TODO (if the repository is private, invite the judges)
 
