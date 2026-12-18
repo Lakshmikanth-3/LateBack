@@ -28,7 +28,7 @@ export default function Network() {
             <span style={{ width: `${Math.min(100, (data.heldParts / data.inFlightLimit) * 100)}%` }} />
           </div>
         </div>
-        {data.moved.map((coin) => (
+        {data.moved.filter((coin) => coin.paid + coin.returned > 0).map((coin) => (
           <p key={coin.asset}>In {coin.asset}: <strong>{formatCkb(coin.paid, coin.asset)}</strong> paid to sellers, <strong>{formatCkb(coin.returned, coin.asset)}</strong> returned to customers for lateness.</p>
         ))}
         <h2>Latest finished orders</h2>
